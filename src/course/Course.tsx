@@ -26,6 +26,8 @@ import {
 import type { Skill } from './model'
 import { useTime } from './useTime'
 import { Lab } from './Lab'
+import { Laboratory } from '../laboratory/Laboratory'
+import { experimentFor } from '../laboratory/registry'
 import p from '../practice/practice.module.css'
 import s from './course.module.css'
 
@@ -401,6 +403,8 @@ export function Course() {
   const navigate = useNavigate()
   const unit = lessons.find((u) => u.topic.id === params.topic)
   const skill = unit?.skills.find((s) => s.id === params.skill)
+  const experiment = skill && params.step === 'lab' && experimentFor(skill.id)
+  if (skill && experiment) return <Laboratory skill={skill} experiment={experiment} />
   const q = skill && params.step ? courseTask('course-' + skill.id + '-' + params.step) : undefined
   if (!unit || (params.skill && !skill) || (params.step && (!q || q.skill !== skill)))
     return (

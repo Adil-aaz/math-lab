@@ -121,7 +121,7 @@ a.item:hover {
   border-radius: 6px;
   min-width: 0;
 }
-.lab svg {
+.lab > svg {
   width: 100%;
   max-height: 230px;
   overflow: hidden;
@@ -175,7 +175,7 @@ a.item:hover {
   .control label:first-child {
     min-width: 108px;
   }
-  .lab svg {
+  .lab > svg {
     max-height: 190px;
   }
 }

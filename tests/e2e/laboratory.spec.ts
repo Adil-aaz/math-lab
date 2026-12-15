@@ -1,0 +1,277 @@
+import { expect, test, type Page } from '@playwright/test'
+import { readFileSync } from 'node:fs'
+
+const lesson = '/lesson/course/space-metrics/diagonal'
+const lab = lesson + '/lab'
+const portable = '/Math-Lab.html#'
+const button = (p: Page, name: string) => p.getByRole('button', { name, exact: true })
+const field = (p: Page, name: string) => p.getByRole('textbox', { name, exact: true })
+const diagram = (p: Page) => p.getByRole('img', { name: 'Схема прямоугольного параллелепипеда' })
+const vertex = (p: Page, text: string) =>
+  p.locator('main span').filter({ hasText: new RegExp('^' + text + '$') })
+async function ready(p: Page) {
+  await expect(p.locator('canvas')).toBeVisible()
+  await expect(vertex(p, 'A')).toBeVisible()
+}
+async function backup(page: Page) {
+  await page.goto('/settings')
+  const download = page.waitForEvent('download')
+  await button(page, 'Скачать копию').click()
+  return JSON.parse(readFileSync(await (await download).path(), 'utf8'))
+}
+
+test('Вход с обычной схемы, отдельная загрузка 3D, размеры, слои и возврат', async ({ page }) => {
+  const scripts: string[] = []
+  page.on('request', (r) => {
+    if (r.resourceType() === 'script') scripts.push(r.url())
+  })
+  await page.goto(lesson)
+  await page.getByRole('slider').fill('5')
+  await page.getByRole('checkbox').uncheck()
+  await expect(page.locator('figure output')).toContainText('7,071')
+  await expect(page.locator('canvas')).toHaveCount(0)
+  expect(scripts.some((s) => s.includes('CuboidScene-'))).toBe(false)
+  await page.getByText('Открыть 3D-лабораторию').click()
+  await ready(page)
+  expect(scripts.filter((s) => s.includes('CuboidScene-'))).toHaveLength(1)
+  await expect(field(page, 'Высота h')).toHaveValue('5')
+  await expect(page.locator('output')).toContainText('7,071')
+  const base = page.getByLabel('Диагональ основания AC')
+  const projection = page.getByLabel('Проекция AC и высота CC₁')
+  await expect(projection).not.toBeChecked()
+  await expect(vertex(page, 'p')).toHaveCount(0)
+  await base.check()
+  await expect(vertex(page, 'p')).toBeVisible()
+  await projection.check()
+  await expect(vertex(page, 'p')).toHaveCount(1)
+  await page.getByLabel('Диагональ AC₁').uncheck()
+  await expect(vertex(page, 'd')).toHaveCount(0)
+  await page.getByLabel('Рёбра').uncheck()
+  await expect(vertex(page, 'B')).toHaveCount(0)
+  await button(page, 'Пример 3 × 4 × 12').click()
+  await expect(page.locator('output')).toContainText('d = 13')
+  await expect(page.getByText('d = √169 = 13')).toBeVisible()
+  await expect(page.getByText('p = √25 = 5')).toBeVisible()
+  await field(page, 'Длина a').fill('4,5')
+  await field(page, 'Ширина b').fill('6.0')
+  await page.getByRole('slider', { name: /Высота/ }).fill('10')
+  await expect(page.locator('output')).toContainText('p = 7,5')
+  await expect(page.locator('output')).toContainText('d = 12,5')
+  await field(page, 'Высота h').fill('21')
+  await expect(page.getByRole('alert')).toBeVisible()
+  await field(page, 'Высота h').press('Escape')
+  await expect(field(page, 'Высота h')).toHaveValue('10')
+  await button(page, 'Схема').click()
+  await expect(diagram(page)).toBeVisible()
+  await expect(page.locator('canvas')).toHaveCount(0)
+  await expect(page.locator('output')).toContainText('d = 12,5')
+  await button(page, 'Сбросить').click()
+  await expect(page.locator('output')).toContainText('d ≈ 7,81')
+  await page.getByText('К занятию').click()
+  await expect(page.locator('figure svg[role=img]')).toBeVisible()
+})
+
+test('Камера, вращение мышью и клавишами, масштаб, четыре ракурса, изменение размера', async ({
+  page,
+}) => {
+  await page.goto(lab)
+  await ready(page)
+  const canvas = page.locator('canvas')
+  const a = vertex(page, 'A')
+  const x = () => a.evaluate((el) => el.getBoundingClientRect().x)
+  const start = await x()
+  const bounds = (await canvas.boundingBox())!
+  await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(bounds.x + bounds.width / 2 + 45, bounds.y + bounds.height / 2 + 25, {
+    steps: 6,
+  })
+  await page.mouse.up()
+  await expect.poll(x).not.toBeCloseTo(start, 0)
+  await expect(button(page, 'Общий вид')).toHaveAttribute('aria-pressed', 'false')
+  await canvas.press('Home')
+  await expect.poll(x).toBeCloseTo(start, 0)
+  await button(page, 'Приблизить').click()
+  await expect.poll(x).toBeLessThan(start - 5)
+  await button(page, 'Отдалить').click()
+  await expect.poll(x).toBeCloseTo(start, 0)
+  await canvas.press('ArrowRight')
+  await expect.poll(x).not.toBeCloseTo(start, 1)
+  for (const name of ['Спереди', 'Справа', 'Сверху']) {
+    await button(page, name).click()
+    await expect(button(page, name)).toHaveAttribute('aria-pressed', 'true')
+    await expect(a).toBeVisible()
+  }
+  await expect(vertex(page, 'p')).toBeVisible()
+  await expect(vertex(page, 'd')).toHaveCount(0)
+  await expect(vertex(page, 'C₁')).toHaveCount(0)
+  const top = await x()
+  await field(page, 'Высота h').fill('20')
+  await expect(page.locator('output')).toContainText('20,616')
+  await expect.poll(x).toBeCloseTo(top, 0)
+  await button(page, 'Вернуть общий вид').click()
+  await expect(vertex(page, 'C₁')).toBeVisible()
+  await expect(button(page, 'Общий вид')).toHaveAttribute('aria-pressed', 'true')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect.poll(() => canvas.evaluate((el) => el.clientWidth)).toBeLessThan(390)
+  await expect(a).toBeVisible()
+})
+
+test('Отключён WebGL2 и недоступен модуль. Занятие, формулы и тренировка продолжают работать', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const get = HTMLCanvasElement.prototype.getContext
+    HTMLCanvasElement.prototype.getContext = function (
+      this: HTMLCanvasElement,
+      type: string,
+      ...args: unknown[]
+    ) {
+      return type.startsWith('webgl') ? null : Reflect.apply(get, this, [type, ...args])
+    } as typeof get
+  })
+  await page.goto(lab)
+  await expect(diagram(page)).toBeVisible()
+  await expect(page.getByText(/Не удалось запустить 3D/)).toBeVisible()
+  await field(page, 'Высота h').fill('12')
+  await expect(page.locator('output')).toContainText('d = 13')
+  await page.route('**/CuboidScene-*.js', (r) => r.abort())
+  await page.reload()
+  await expect(diagram(page)).toBeVisible()
+  await page.getByText('Самостоятельная задача').click()
+  await expect(page).toHaveURL(/diagonal\/control-B$/)
+  await expect(page.getByRole('radio')).toHaveCount(4)
+})
+
+test('Потеря контекста возвращает схему, повторный запуск сохраняет параметры', async ({
+  page,
+}) => {
+  await page.goto(lab)
+  await ready(page)
+  await button(page, 'Пример 3 × 4 × 12').click()
+  await page.locator('canvas').evaluate((el) => {
+    const gl = (el as HTMLCanvasElement).getContext('webgl2')!
+    gl.getExtension('WEBGL_lose_context')!.loseContext()
+  })
+  await expect(diagram(page)).toBeVisible()
+  await expect(page.getByText(/Связь с 3D прервалась/)).toBeVisible()
+  await expect(field(page, 'Высота h')).toHaveValue('12')
+  await button(page, '3D').click()
+  await ready(page)
+  await expect(page.locator('output')).toContainText('d = 13')
+})
+
+test('Переносимая лаборатория не обращается за другими файлами даже при перезапуске сцены', async ({
+  page,
+}) => {
+  const extra: string[] = []
+  await page.route('**/*', (route) => {
+    const url = route.request().url()
+    if (url.endsWith('/Math-Lab.html')) return route.continue()
+    extra.push(url)
+    return route.abort()
+  })
+  await page.goto(portable + lab)
+  for (let i = 0; i < 3; i++) {
+    await ready(page)
+    const canvas = await page.locator('canvas').elementHandle()
+    await button(page, 'Схема').click()
+    await expect(diagram(page)).toBeVisible()
+    await expect
+      .poll(() =>
+        canvas!.evaluate((el) => (el as HTMLCanvasElement).getContext('webgl2')!.isContextLost()),
+      )
+      .toBe(true)
+    await button(page, '3D').click()
+  }
+  await ready(page)
+  expect(extra).toEqual([])
+})
+
+test('Самопроверка не меняет профиль. В журнал попадает только ответ на самостоятельную задачу', async ({
+  page,
+}) => {
+  await page.goto(lesson)
+  await page.getByLabel('Моя заметка').fill('AC — проекция')
+  await expect(page.getByText('Сохранено в браузере')).toBeVisible()
+  const before = await backup(page)
+  await page.goto(lab)
+  await ready(page)
+  await button(page, 'Удвоится').click()
+  await expect(page.getByText('Попробуйте ещё раз.')).toBeVisible()
+  await button(page, 'Не изменится').click()
+  await button(page, 'Следующий вопрос').click()
+  await button(page, '17').click()
+  await button(page, 'Показать на модели').click()
+  await expect(page.locator('output')).toContainText('d = 17')
+  const after = await backup(page)
+  expect(after.ent).toEqual(before.ent)
+  expect(after.progress).toEqual(before.progress)
+  await page.goto(lab)
+  await page.getByText('Самостоятельная задача').click()
+  await page.getByRole('radio').first().click()
+  await button(page, 'Проверить').click()
+  await expect(page.getByText('Разбор', { exact: true })).toBeVisible()
+  const saved = await backup(page)
+  expect(saved.ent.attempts).toHaveLength(1)
+  expect(saved.ent.attempts[0].task).toBe('course-diagonal-control-B')
+  expect(saved.ent.notes).toEqual(before.ent.notes)
+})
+
+test('Сцена не перерисовывается в покое и возобновляет работу при изменении размеров', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const proto = WebGL2RenderingContext.prototype
+    const draw = proto.drawElements
+    let calls = 0
+    proto.drawElements = function (...args) {
+      this.canvas instanceof HTMLCanvasElement && (this.canvas.dataset.draws = String(++calls))
+      return draw.apply(this, args)
+    }
+  })
+  await page.goto(lab)
+  await ready(page)
+  const canvas = page.locator('canvas')
+  const draws = async () => Number(await canvas.getAttribute('data-draws'))
+  await expect.poll(draws).toBeGreaterThan(0)
+  await page.waitForTimeout(400)
+  const idle = await draws()
+  await page.waitForTimeout(500)
+  expect(await draws()).toBe(idle)
+  await page.getByRole('slider', { name: /Ширина/ }).press('ArrowRight')
+  await expect.poll(draws).toBeGreaterThan(idle)
+  await expect(field(page, 'Ширина b')).toHaveValue('4,5')
+})
+
+test('Лаборатория с крупным шрифтом от 320 до 1920 пикселей', async ({ page }) => {
+  await page.goto('/settings')
+  await page.getByText('Очень крупный').click()
+  await expect(page.locator('html')).toHaveAttribute('data-size', 'extra')
+  await page.goto(lab)
+  await ready(page)
+  for (const [width, height] of [
+    [1366, 768],
+    [1920, 1080],
+    [1024, 768],
+    [768, 1024],
+    [390, 844],
+    [320, 720],
+  ] as const) {
+    await page.setViewportSize({ width, height })
+    await page.evaluate(() => document.fonts.ready)
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+    await expect
+      .poll(() =>
+        page
+          .locator('canvas')
+          .evaluate((el) => Math.abs(el.clientWidth - el.parentElement!.clientWidth)),
+      )
+      .toBeLessThan(2)
+    await expect(vertex(page, 'A')).toBeVisible()
+    await expect(page.getByRole('slider', { name: /Длина/ })).toBeVisible()
+  }
+  await button(page, 'Схема').click()
+  await expect(diagram(page)).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+})

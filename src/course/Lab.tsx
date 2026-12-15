@@ -1,4 +1,7 @@
 import { useState } from 'react'
+import { Link } from 'react-router'
+import { Box } from 'lucide-react'
+import { initial, measure, result } from '../laboratory/experiments/cuboid/mathematics'
 import type { Skill } from './model'
 import s from './course.module.css'
 
@@ -182,12 +185,18 @@ export function Lab({ skill }: { skill: Skill }) {
 }
 
 function Space() {
-  const [h, set] = useState(6)
+  const [h, set] = useState(initial.h)
   const [project, show] = useState(true)
+  const { p2, d } = measure({ ...initial, h })
   const y = 174 - 15 * h
   return (
     <figure className={s.lab}>
-      <figcaption>Диагональ и её проекция</figcaption>
+      <figcaption className="spread">
+        Диагональ и её проекция
+        <Link className="secondary" to="lab" state={{ h, project }}>
+          <Box size={18} /> Открыть 3D-лабораторию
+        </Link>
+      </figcaption>
       <svg
         viewBox="0 0 326 234"
         role="img"
@@ -246,7 +255,7 @@ function Space() {
         проекцию и высоту
       </label>
       <output>
-        d = √(25 + {h * h}) ≈ {rounded(Math.sqrt(25 + h * h))}
+        d = √({p2} + {h * h}) {result(d)}
       </output>
       <p>
         У основания постоянные стороны 3 и 4. Изменяйте высоту и сравните длину диагонали с длиной
