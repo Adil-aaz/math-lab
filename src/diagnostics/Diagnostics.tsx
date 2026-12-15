@@ -1,3 +1,5 @@
+import { useTime } from '../course/useTime'
+import { reviewAt } from '../quadratics/schedule'
 import { lessonPath } from '../course/bank'
 import { useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
@@ -400,7 +402,8 @@ function Question({ q, set }: { q: Probe; set: SetOfProbes }) {
 }
 function Plan() {
   const { ent, revision } = useProgress()
-  const rows = buildRoute(ent)
+  const now = useTime(reviewAt(ent.attempts))
+  const rows = buildRoute(ent, now)
   const { focus, later } = ent.route ?? { focus: null, later: [] }
   const [error, setError] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -500,6 +503,14 @@ function Plan() {
                 Занятия
               </Link>
             </div>
+            {row.otherLesson && (
+              <div>
+                <p>{row.otherLesson.why}</p>
+                <Link className="text-link" to={row.otherLesson.to}>
+                  {row.otherLesson.action} <ArrowRight size={16} />
+                </Link>
+              </div>
+            )}
           </article>
         )
       })}

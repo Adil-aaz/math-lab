@@ -105,9 +105,9 @@ test('Поворот, наклон касательной и диагональ 
   page,
 }) => {
   for (const [name, value, text] of [
-    ['trigonometry/circle', '150', 'cos ≈ -0.866'],
+    ['trigonometry/circle', '150', 'cos ≈ -0,866'],
     ['modelling/derivative', '-1.5', 'Наклон = -3'],
-    ['space-metrics/diagonal', '5', '7.071'],
+    ['space-metrics/diagonal', '5', '7,071'],
   ] as const) {
     await page.goto('/lesson/course/' + name)
     await page.getByRole('slider').fill(value)

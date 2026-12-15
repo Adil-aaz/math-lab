@@ -2,6 +2,11 @@ import { useState } from 'react'
 import type { Skill } from './model'
 import s from './course.module.css'
 
+const decimal = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 4, useGrouping: false })
+function rounded(value: number) {
+  return decimal.format(Number(value.toFixed(3)) || 0)
+}
+
 function Axis() {
   const [a, setA] = useState(-2)
   const [b, setB] = useState(3)
@@ -111,7 +116,7 @@ function Circle() {
         />
       </label>
       <output>
-        cos ≈ {+x.toFixed(3)} sin ≈ {+y.toFixed(3)}
+        cos ≈ {rounded(x)} sin ≈ {rounded(y)}
       </output>
       <p>Сравните 30° и 150°. Какая координата меняет знак?</p>
     </figure>
@@ -135,7 +140,7 @@ function Tangent() {
         </g>
       </svg>
       <label>
-        x₀ = {a}{' '}
+        x₀ = {decimal.format(a)}{' '}
         <input
           type="range"
           min="-2"
@@ -146,7 +151,7 @@ function Tangent() {
         />
       </label>
       <output>
-        f(x₀) = {a * a} Наклон = {2 * a}
+        f(x₀) = {decimal.format(a * a)} Наклон = {decimal.format(2 * a)}
       </output>
       <p>Переместите точку через вершину. Где касательная горизонтальна?</p>
     </figure>
@@ -241,7 +246,7 @@ function Space() {
         проекцию и высоту
       </label>
       <output>
-        d = √(25 + {h * h}) ≈ {+Math.sqrt(25 + h * h).toFixed(3)}
+        d = √(25 + {h * h}) ≈ {rounded(Math.sqrt(25 + h * h))}
       </output>
       <p>
         У основания постоянные стороны 3 и 4. Изменяйте высоту и сравните длину диагонали с длиной

@@ -16,7 +16,7 @@ test('с главной через ошибку к новому вопросу, 
   page,
 }) => {
   await page.goto('/')
-  await page.getByText('Занятие · Тема 05').click()
+  await page.getByText('Квадратные уравнения · 05').click()
   await page.getByRole('radio').first().click()
   await page.getByText('Проверить', { exact: true }).click()
   await expect(page.locator('article')).toContainText('Есть ошибка')

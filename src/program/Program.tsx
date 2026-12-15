@@ -209,7 +209,7 @@ function Overview({ edition, section }: { edition: Edition; section: Section }) 
           <div className="row">
             {edition.id === '2026' && (
               <Link to="/lesson/quadratics" className="secondary">
-                Занятие · Тема 05
+                Квадратные уравнения · 05
               </Link>
             )}
             <Link to={mapPath(edition)} className="primary">

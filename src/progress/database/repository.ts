@@ -78,10 +78,13 @@ export function createRepository(name = 'math-lab') {
       const ent = entSchema.parse(edit(current.ent))
       fullText(data, ent)
       if (restore) {
-        if (JSON.stringify([data, ent]) === JSON.stringify([current.data, current.ent])) return
+        if (JSON.stringify([data, ent]) === JSON.stringify([current.data, current.ent]))
+          return current.revision
         await profiles.put(current, fallback)
       }
-      await profiles.put({ revision: Math.max(0, current.revision) + 1, data, ent }, key)
+      const revision = Math.max(0, current.revision) + 1
+      await profiles.put({ revision, data, ent }, key)
+      return revision
     })
   }
   return {
@@ -94,9 +97,11 @@ export function createRepository(name = 'math-lab') {
         const visit = { lessonId, note, openedAt: new Date().toISOString() }
         return { ...data, visits: [visit, ...data.visits.filter((v) => v.lessonId !== lessonId)] }
       }),
-    saveNote: (lessonId: string, note: string) =>
+    saveNote: (lessonId: string, note: string, expected = '') =>
       change((data) => {
-        if (!data.visits.some((v) => v.lessonId === lessonId)) throw new Error('План не открыт')
+        const entry = data.visits.find((v) => v.lessonId === lessonId)
+        if (!entry) throw new Error('План не открыт')
+        if (entry.note !== expected && entry.note !== note) throw new RevisionConflict()
         return {
           ...data,
           visits: data.visits.map((v) => (v.lessonId === lessonId ? { ...v, note } : v)),
@@ -114,17 +119,21 @@ export function createRepository(name = 'math-lab') {
       const old = await profiles.get('local')
       return old ? legacySchema.parse(old.data) : undefined
     },
-    saveTopic: (topic: string, note: string) =>
+    saveTopic: (topic: string, note: string, expected = '') =>
       change(
         (d) => d,
         undefined,
-        (ent) => ({
-          ...ent,
-          notes: [
-            ...ent.notes.filter((n) => n.topic !== topic),
-            ...(note ? [{ edition: '2026' as const, topic, note }] : []),
-          ],
-        }),
+        (ent) => {
+          const current = ent.notes.find((n) => n.topic === topic)?.note ?? ''
+          if (current !== expected && current !== note) throw new RevisionConflict()
+          return {
+            ...ent,
+            notes: [
+              ...ent.notes.filter((n) => n.topic !== topic),
+              ...(note ? [{ edition: '2026' as const, topic, note }] : []),
+            ],
+          }
+        },
       ),
     draft: (draft: Draft, revision: number) =>
       change(

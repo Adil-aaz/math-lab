@@ -90,7 +90,9 @@ it('приоритет и отложенные темы меняют поряд�
   let ent: Ent = add(emptyEnt, sets[0]!.main)
   for (const q of group('control')) ent = add(ent, q)
   const time = reviewAt(ent.attempts)!
-  expect(buildRoute(ent, time - 1)).toHaveLength(1)
+  expect(buildRoute(ent, time - 1).find((r) => r.set.topic === eq.topic)?.title).toBe(
+    'Повторение запланировано',
+  )
   expect(buildRoute(ent, time)[0]!.title).toBe('Пора повторить')
   const route = { focus: 'radicals', later: [] }
   expect(buildRoute({ ...ent, route }, time)[0]!.focus).toBe(true)
@@ -110,4 +112,16 @@ it('полная копия сохраняет все задания, маршр
     entSchema.safeParse({ ...ent, attempts: [{ ...ent.attempts[0], skipReason: 'time' }] }).success,
   ).toBe(false)
   expect(entSchema.parse(emptyEnt)).toEqual(emptyEnt)
+})
+
+it('после повторения видны первые результаты занятия, даже при прежней ошибке в обзоре', () => {
+  let ent = add(emptyEnt, main, 'wrong')
+  for (const q of group('control')) ent = add(ent, q)
+  const due = reviewAt(ent.attempts)!
+  const row = () => buildRoute(ent, due + 4 * 86400000)[0]!
+  expect(row().title).toBe('Пора повторить')
+  for (const q of group('review')) ent = add(ent, q)
+  expect(row().to).toBe('/lesson/quadratics/summary')
+  expect(row().why).toContain('4 из 4')
+  expect(row().why).toContain('3 из 3')
 })

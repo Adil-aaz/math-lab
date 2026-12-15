@@ -133,3 +133,27 @@ it('архив v1/v2 дополняется без потери других з�
     incoming.visits[0]!.note,
   )
 })
+
+it('конфликт текста в двух вкладках защищает тему и архив, включая удаление заметки', async () => {
+  const first = createRepository('shared-notes')
+  const second = createRepository('shared-notes')
+  try {
+    await first.openPlan('arrays')
+    for (const [save, otherSave, id] of [
+      [first.saveTopic, second.saveTopic, 'powers'],
+      [first.saveNote, second.saveNote, 'arrays'],
+    ] as const) {
+      await save(id, 'Начало', '')
+      await second.setSize('large')
+      await save(id, 'Правило', 'Начало')
+      const snapshot = await first.read()
+      await expect(otherSave(id, 'Мой черновик', 'Начало')).rejects.toBeInstanceOf(RevisionConflict)
+      expect(await second.read()).toEqual(snapshot)
+      await otherSave(id, '', 'Правило')
+      await expect(save(id, 'Старая копия', 'Правило')).rejects.toBeInstanceOf(RevisionConflict)
+    }
+  } finally {
+    first.close()
+    second.close()
+  }
+})

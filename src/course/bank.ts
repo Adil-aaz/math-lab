@@ -51,6 +51,10 @@ function shuffled<T>(items: T[], key: string) {
     .map((t) => t.item)
 }
 const slots = ['entry', 'train', 'control', 'review', 'repair', 'example', 'deep'] as const
+function decimalText(text: string) {
+  return text.replace(/(\d)\.(?=\d)/g, '$1,')
+}
+
 export function variant(s: Skill, level: Level, slot: (typeof slots)[number]) {
   // Разводим условия разных уровней и уже опубликованных вопросов диагностики.
   const pools: Record<string, number[]> = {
@@ -62,7 +66,16 @@ export function variant(s: Skill, level: Level, slot: (typeof slots)[number]) {
   }
   const pool = pools[s.id + '-' + level] ?? [3, 4, 5, 6, 7, 8, 9]
   const n = shuffled(pool, s.id + level)[slots.indexOf(slot)]!
-  return s.generate[level](n)
+  // Форматируем после генерации, чтобы сохранить исходный порядок ответов.
+  const problem = s.generate[level](n)
+  return {
+    prompt: decimalText(problem.prompt),
+    expression: decimalText(problem.expression),
+    answers: problem.answers.map(decimalText),
+    distractors: problem.distractors.map(decimalText),
+    steps: problem.steps.map(decimalText),
+    rows: problem.rows?.map(decimalText),
+  }
 }
 const make = (topic: string, skill: Skill, stage: Stage, level: Level): Exercise => {
   const id = 'course-' + skill.id + '-' + stage + '-' + level

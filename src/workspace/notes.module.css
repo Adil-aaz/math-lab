@@ -24,3 +24,20 @@
   font-family: var(--mono);
   font-size: 0.72rem;
 }
+.conflict {
+  margin-top: 12px;
+  border-top: 2px solid var(--warn);
+  padding-top: 12px;
+  display: grid;
+  gap: 8px;
+  font-size: 0.88rem;
+  overflow-wrap: anywhere;
+}
+.conflict blockquote {
+  margin: 0;
+  padding: 10px;
+  max-height: 150px;
+  overflow: auto;
+  background: var(--subtle);
+  white-space: pre-wrap;
+}

@@ -7,8 +7,8 @@ import {
   skillPath,
   lessonPath,
 } from '../course/bank'
-import { reviewAt } from '../quadratics/schedule'
-import { base, group } from '../quadratics/questions'
+import { dueText, reviewAt } from '../quadratics/schedule'
+import { base, group, question, stages, type Question } from '../quadratics/questions'
 import type { Ent, Attempt } from '../progress/ent'
 import { sets, probePath, surveyPath, type Probe, type SetOfProbes } from './bank'
 
@@ -188,15 +188,82 @@ export function suggest(set: SetOfProbes, first: Map<string, Attempt>) {
     7,
   )
 }
+function quadraticStep(ent: Ent, first: Map<string, Attempt>, now: number) {
+  const due = reviewAt(ent.attempts)
+  const latest = ent.attempts.filter((a) => question(a.task)).at(-1)
+  const draft = ent.drafts.map((d) => question(d.task)).find((q) => q !== undefined)
+  if (!latest && !draft) return
+  const completed = new Set(ent.attempts.filter((a) => a.result !== 'skipped').map((a) => a.task))
+  const pending = (q: Question) => !completed.has(q.id)
+  const score = (phase: 'control' | 'review') => {
+    const list = group(phase)
+    const right = list.filter((q) => first.get(q.id)?.result === 'correct').length
+    return stages[phase] + ' · ' + right + ' из ' + list.length
+  }
+  if (due !== undefined && now >= due) {
+    const remaining = group('review').filter(pending)
+    if (remaining.length)
+      return decision(
+        'Пора повторить',
+        'Квадратные уравнения. Прошло 72 часа. Осталось заданий — ' + remaining.length + '.',
+        base + '/review',
+        'К повторению',
+        1,
+      )
+    return decision(
+      'Итоги занятия',
+      'Квадратные уравнения. Верно с первой попытки. ' +
+        score('control') +
+        '. ' +
+        score('review') +
+        '.',
+      base + '/summary',
+      'Посмотреть итоги',
+      5,
+    )
+  }
+  if (draft && draft.phase !== 'review')
+    return decision(
+      'Продолжить занятие',
+      'Квадратные уравнения. Сохранён черновик задания «' + draft.skill + '».',
+      base + '/' + draft.id,
+      'К черновику',
+      3,
+    )
+  if (due !== undefined)
+    return decision(
+      'Повторение запланировано',
+      'Квадратные уравнения. Верно с первой попытки. ' +
+        score('control') +
+        '. Новые задачи откроются ' +
+        dueText(due) +
+        '.',
+      base + '/review',
+      'К результатам',
+      5,
+    )
+  if (!latest) return
+  const last = question(latest.task)!
+  const next = group(last.phase).find(pending)
+  const step = next?.id ?? (last.phase === 'entry' ? 'formula' : 'control')
+  return decision(
+    'Продолжить занятие',
+    'Квадратные уравнения. ' +
+      stages[last.phase] +
+      ' · «' +
+      last.skill +
+      '» — ' +
+      status(latest).toLowerCase() +
+      '.',
+    base + '/' + step,
+    'К занятию',
+    3,
+  )
+}
+
 export function buildRoute(ent: Ent, now = Date.now()) {
   const { first } = evidence(ent)
-  const due = reviewAt(ent.attempts)
-  const reminder =
-    due !== undefined &&
-    due <= now &&
-    group('review').some(
-      (q) => !ent.attempts.some((a) => a.task === q.id && a.result !== 'skipped'),
-    )
+  const quadratic = quadraticStep(ent, first, now)
   const rows = sets.flatMap((set) => {
     const id = set.topic.id
     const focus = ent.route?.focus === id
@@ -205,12 +272,14 @@ export function buildRoute(ent: Ent, now = Date.now()) {
       .some((q) => first.has(q.id) || ent.drafts.some((d) => d.task === q.id))
     const unit = lessons.find((u) => u.topic.id === id)!
     const dueExercise = nextReview(unit, ent.attempts, now)
-    const work = ent.attempts.filter((a) => a.topic === id && courseTask(a.task))
+    const work = ent.attempts.filter(
+      (a) => a.topic === id && (courseTask(a.task) || question(a.task)),
+    )
     const last = work.at(-1)
     const task = last && courseTask(last.task)
-    const review = reminder && id === 'algebraic'
+    const lesson = id === 'algebraic' ? quadratic : undefined
     const later = ent.route?.later.includes(id) ?? false
-    if (!started && !focus && !review && !later && !dueExercise && !task) return []
+    if (!started && !focus && !lesson && !later && !dueExercise && !task) return []
     let suggestion = suggest(set, first)
     if (task && last && suggestion.rank > 0) {
       const repair = exercise(task.skill, 'repair', task.level)
@@ -248,15 +317,10 @@ export function buildRoute(ent: Ent, now = Date.now()) {
         'К повторению',
         1,
       )
-    else if (review && suggestion.rank > 0)
-      suggestion = decision(
-        'Пора повторить',
-        'После самостоятельной работы по квадратным уравнениям прошло 72 часа. Остались вопросы без ответа.',
-        base + '/review',
-        'К повторению',
-        1,
-      )
-    return [{ set, focus, later, ...suggestion }]
+    else if (lesson && suggestion.rank > 0 && (!task || lesson.rank === 1)) suggestion = lesson
+    return [
+      { set, focus, later, ...suggestion, otherLesson: lesson !== suggestion ? lesson : undefined },
+    ]
   })
   return rows.sort(
     (a, b) =>

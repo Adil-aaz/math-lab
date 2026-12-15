@@ -44,7 +44,7 @@ export function Result({ q, a }: { q: Task; a: Attempt }) {
       {q.rows ? (
         q.rows.map((row, i) => (
           <p key={row}>
-            {row} = {q.choices[q.solution[i]!]} ·{' '}
+            {row} → {q.choices[q.solution[i]!]} ·{' '}
             {a.result === 'skipped'
               ? 'пропуск'
               : a.answer[i] === q.solution[i]
