@@ -1,15 +1,22 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { ArrowRight } from 'lucide-react'
-import { questions } from './scenario'
-import type { Dimensions } from './mathematics'
-import s from '../../laboratory.module.css'
+import s from '../laboratory.module.css'
 
-export function SelfCheck({
+export type Question<T> = {
+  prompt: string
+  options: string[]
+  answer: number
+  reason: string
+  dimensions: T
+}
+export function SelfCheck<T>({
+  questions,
   apply,
   practice,
 }: {
-  apply: (dims: Dimensions) => void
+  questions: Question<T>[]
+  apply: (dims: T) => void
   practice: string
 }) {
   const [step, setStep] = useState(0)

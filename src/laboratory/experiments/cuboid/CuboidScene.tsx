@@ -1,15 +1,12 @@
 import { useLayoutEffect, useRef } from 'react'
-import { type BufferGeometry, DoubleSide, Quaternion, Vector3 } from 'three'
+import { type BufferGeometry, DoubleSide, Vector3 } from 'three'
 import { SceneCanvas } from '../../core/SceneCanvas'
 import type { CameraProps } from '../../core/CameraController'
 import { colors, segments, type Model, type Layers } from './geometry'
-import { labels, placeLabels } from './labels'
+import { labels } from './labels'
 import type { Measures } from './mathematics'
-import type { Segment } from '../../types'
-import s from '../../laboratory.module.css'
-
-const up = new Vector3(0, 1, 0)
-
+import { Line } from '../../core/Line'
+import { useSceneLabels } from '../../core/useSceneLabels'
 function Triangle({ model }: { model: Model }) {
   const geometry = useRef<BufferGeometry>(null)
   useLayoutEffect(() => {
@@ -33,28 +30,6 @@ function Triangle({ model }: { model: Model }) {
   )
 }
 
-function Line({
-  segment: [start, end],
-  color,
-  radius,
-}: {
-  segment: Segment
-  color: string
-  radius: number
-}) {
-  const from = new Vector3(...start)
-  const to = new Vector3(...end)
-  const midpoint = from.clone().lerp(to, 0.5)
-  const direction = to.sub(from)
-  const rotation = new Quaternion().setFromUnitVectors(up, direction.clone().normalize())
-  return (
-    <mesh position={midpoint} quaternion={rotation} scale={[radius, direction.length(), radius]}>
-      <cylinderGeometry args={[1, 1, 1, 10]} />
-      <meshBasicMaterial color={color} />
-    </mesh>
-  )
-}
-
 type Props = Omit<CameraProps, 'extent'> & {
   model: Model
   values: Measures
@@ -71,7 +46,6 @@ export default function CuboidScene({
   onView,
   view,
 }: Props) {
-  const overlay = useRef<HTMLDivElement>(null)
   const { a, b, h, d } = values
   const {
     center,
@@ -82,8 +56,7 @@ export default function CuboidScene({
       ? { ...layers, diagonal: false, projection: false, base: true }
       : layers
   const items = labels(model, values, drawn)
-  const point = new Vector3()
-  const origin = new Vector3(...center)
+  const overlay = useSceneLabels(items, center)
   const unit =
     (view === 'top'
       ? Math.max(a, b)
@@ -100,29 +73,7 @@ export default function CuboidScene({
         view={view}
         onView={onView}
         onFailure={onFailure}
-        afterRender={({ camera, size: { width, height } }) => {
-          if (!overlay.current) return
-          const positions = placeLabels(
-            items,
-            (p) => {
-              point
-                .set(...p)
-                .sub(origin)
-                .project(camera)
-              return { x: (width * (1 + point.x)) / 2, y: (height * (1 - point.y)) / 2 }
-            },
-            width,
-            height,
-          )
-          positions.forEach((pos, i) => {
-            const span = overlay.current?.children[i] as HTMLElement | undefined
-            if (!span) return
-            span.style.visibility = pos ? 'visible' : 'hidden'
-            if (pos)
-              span.style.transform =
-                'translate(' + pos.x + 'px,' + pos.y + 'px) translate(-50%, -50%)'
-          })
-        }}
+        afterRender={overlay.afterRender}
       >
         <mesh scale={[a, h, b]}>
           <boxGeometry />
@@ -172,13 +123,7 @@ export default function CuboidScene({
             ))}
         </group>
       </SceneCanvas>
-      <div ref={overlay} className={s.labels} aria-hidden="true">
-        {items.map(({ text, color, kind }) => (
-          <span key={kind + text} style={{ color }}>
-            {text}
-          </span>
-        ))}
-      </div>
+      {overlay.labels}
     </>
   )
 }

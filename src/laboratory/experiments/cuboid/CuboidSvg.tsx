@@ -1,6 +1,7 @@
 import type { Point } from '../../types'
 import { colors, segments, type Layers, type Model } from './geometry'
-import { labels, placeLabels } from './labels'
+import { placeLabels } from '../../core/labels'
+import { labels } from './labels'
 import type { Measures } from './mathematics'
 
 // Параллельная проекция тех же восьми вершин без Three.js.

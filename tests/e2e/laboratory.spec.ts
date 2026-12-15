@@ -275,3 +275,110 @@ test('Лаборатория с крупным шрифтом от 320 до 1920
   await expect(diagram(page)).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
 })
+
+test.describe('Площади и объёмы', () => {
+  const lesson = '/lesson/course/space-metrics/volume'
+  const lab = lesson + '/lab'
+  const values = (page: Page) => page.locator('output b')
+  const cut = (page: Page) => page.getByRole('slider', { name: /Высота верхней части/ })
+  const pyramid = (page: Page) => page.getByRole('img', { name: /Сечение правильной/ })
+
+  test('Схемы занятия, общие размеры, переключение фигур и положение сечения', async ({ page }) => {
+    await page.goto(lesson)
+    await expect(page.locator('figure svg[role="img"]')).toHaveCount(2)
+    await expect(page.locator('canvas')).toHaveCount(0)
+    await page.getByText('Открыть 3D-лабораторию').click()
+    await expect(page.locator('canvas')).toBeVisible()
+    await expect(vertex(page, 'h = 8')).toBeVisible()
+    await expect(values(page)).toHaveText(['S = 9', 'V = 12', 'V = 84'])
+    await button(page, 'Сверху').click()
+    await cut(page).fill('25')
+    await expect(values(page)).toHaveText(['S = 2,25', 'V = 1,5', 'V = 94,5'])
+    await button(page, 'Призма').click()
+    await expect(button(page, 'Сверху')).toHaveAttribute('aria-pressed', 'true')
+    await expect(values(page)).toHaveText(['S = 36', 'V = 72', 'V = 216'])
+    await field(page, 'Сторона a').fill('4,5')
+    await field(page, 'Высота h').fill('4.0')
+    await expect(values(page)).toHaveText(['S = 20,25', 'V = 20,25', 'V = 60,75'])
+    await field(page, 'Сторона a').fill('6')
+    await button(page, 'Пирамида').click()
+    await expect(page.getByText('ℓ = √(h² + (a/2)²) = 5')).toBeVisible()
+    await expect(page.locator('section[aria-label="Параметры фигуры"] strong')).toContainText(
+      '= 96',
+    )
+    await button(page, 'Схема').click()
+    await expect(pyramid(page)).toBeVisible()
+    await expect(values(page)).toHaveText(['S = 2,25', 'V = 0,75', 'V = 47,25'])
+    await button(page, 'Сбросить').click()
+    await expect(values(page)).toHaveText(['S = 9', 'V = 12', 'V = 84'])
+    await page.getByText('К занятию').click()
+    await expect(page.locator('figure')).toBeVisible()
+  })
+
+  test('Без модуля 3D схема работает, самопроверка не затрагивает профиль, задача попадает в журнал', async ({
+    page,
+  }) => {
+    await page.goto(lesson)
+    await page.getByLabel('Моя заметка').fill('Сравнить объёмы')
+    await expect(page.getByText('Сохранено в браузере')).toBeVisible()
+    const before = await backup(page)
+    await page.route('**/VolumeScene-*.js', (r) => r.abort())
+    await page.goto(lab)
+    await expect(pyramid(page)).toBeVisible()
+    await expect(page.getByText(/Не удалось запустить 3D/)).toBeVisible()
+    await cut(page).fill('10')
+    await button(page, 'Призма').click()
+    await expect(values(page)).toHaveText(['S = 36', 'V = 28,8', 'V = 259,2'])
+    await button(page, '144').click()
+    await expect(page.getByText('Попробуйте ещё раз.')).toBeVisible()
+    await button(page, '96').click()
+    await button(page, 'Следующий вопрос').click()
+    await button(page, '25').click()
+    await button(page, 'Показать на модели').click()
+    await expect(values(page)).toHaveText(['S = 25', 'V = 50', 'V = 150'])
+    await button(page, 'Следующий вопрос').click()
+    await button(page, '63').click()
+    await button(page, 'Показать на модели').click()
+    await expect(pyramid(page)).toBeVisible()
+    await expect(values(page)).toHaveText(['S = 9', 'V = 9', 'V = 63'])
+    await page.getByText('К тренировке', { exact: true }).click()
+    await expect(page).toHaveURL(/volume\/train-B$/)
+    const after = await backup(page)
+    expect(after.ent).toEqual(before.ent)
+    expect(after.progress).toEqual(before.progress)
+    await page.goto(lab)
+    await page.getByText('Самостоятельная задача').click()
+    await page.getByRole('radio').first().click()
+    await button(page, 'Проверить').click()
+    await expect(page.getByText('Разбор', { exact: true })).toBeVisible()
+    const saved = await backup(page)
+    expect(saved.ent.attempts).toHaveLength(1)
+    expect(saved.ent.attempts[0].task).toBe('course-volume-control-B')
+    expect(saved.ent.notes).toEqual(before.ent.notes)
+  })
+
+  test('Переносимый файл, крупный текст и узкий экран', async ({ page }) => {
+    await page.goto(portable + '/settings')
+    await page.getByText('Очень крупный').click()
+    await expect(page.locator('html')).toHaveAttribute('data-size', 'extra')
+    await page.goto(portable + lab)
+    await expect(vertex(page, 'h = 8')).toBeVisible()
+    for (const [width, height] of [
+      [1920, 1080],
+      [1366, 768],
+      [768, 1024],
+      [390, 844],
+      [320, 720],
+    ] as const) {
+      await page.setViewportSize({ width, height })
+      await page.evaluate(() => document.fonts.ready)
+      await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+      await expect(page.locator('canvas')).toBeVisible()
+      await expect(cut(page)).toBeVisible()
+    }
+    await button(page, 'Схема').click()
+    await expect(pyramid(page)).toBeVisible()
+    await expect(page.locator('canvas')).toHaveCount(0)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+  })
+})

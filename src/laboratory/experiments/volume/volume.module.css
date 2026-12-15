@@ -1,0 +1,121 @@
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  text-align: center;
+}
+.pair > div {
+  display: grid;
+  gap: 3px;
+  font-size: 0.9rem;
+}
+.pair svg {
+  width: 100%;
+  max-height: 175px;
+}
+.pair span {
+  font: 500 0.92rem var(--mono);
+  color: var(--active);
+}
+.cut {
+  background: var(--surface);
+  padding: 10px var(--pad) 12px;
+  border-top: 1px solid var(--line);
+}
+.cut label {
+  display: flex;
+  gap: 5px 10px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  font-size: 0.86rem;
+  font-weight: 550;
+}
+.cut b {
+  color: #00745b;
+  font: 500 0.9rem var(--mono);
+}
+.cut input {
+  accent-color: #007e69;
+  width: 100%;
+  min-height: 24px;
+  cursor: pointer;
+  margin: 5px 0 0;
+  display: block;
+}
+output.values {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 12px 0;
+}
+output.values span {
+  padding: 0 4px;
+  grid-template-rows: 1fr auto;
+  align-items: center;
+}
+output.values b {
+  font-size: clamp(0.95rem, 1.1vw, 1.22rem);
+}
+.controls p {
+  font-size: 0.86rem;
+}
+section.controls p + div {
+  margin-top: 10px;
+}
+@media (max-width: 1170px) {
+  .switcher {
+    order: 1;
+    justify-content: center;
+    margin: auto;
+    flex-basis: 100%;
+  }
+  .switcher button {
+    flex: 1;
+    text-align: center;
+  }
+}
+@media (max-width: 600px) {
+  output.values small {
+    font-size: 0.72rem;
+  }
+  output.values b {
+    font-size: 0.82rem;
+  }
+  .cut {
+    padding: 8px 12px;
+  }
+  .cut label,
+  .cut b {
+    font-size: 0.8rem;
+  }
+  .cut input {
+    min-height: 30px;
+  }
+}
+
+@media (max-width: 760px) {
+  .station {
+    --scene-height: clamp(212px, 30svh, 300px);
+  }
+  output.values {
+    padding: 8px 0;
+  }
+}
+@media (max-width: 370px) {
+  .station {
+    --scene-height: 178px;
+  }
+  .cut {
+    padding-block: 4px;
+  }
+  output.values {
+    padding-block: 5px;
+  }
+  output.values small {
+    font-size: 0.68rem;
+  }
+  output.values b {
+    font-size: 0.76rem;
+  }
+  .cut label {
+    font-size: 0.75rem;
+  }
+}
