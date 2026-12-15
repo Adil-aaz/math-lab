@@ -78,7 +78,7 @@ function Circle() {
     <figure className={s.lab}>
       <figcaption>Единичная окружность</figcaption>
       <svg
-        viewBox="-160 -111 320 222"
+        viewBox="-166 -120 332 240"
         role="img"
         aria-label="Проекции точки на оси косинуса и синуса"
       >
@@ -184,7 +184,7 @@ function Space() {
     <figure className={s.lab}>
       <figcaption>Диагональ и её проекция</figcaption>
       <svg
-        viewBox="0 0 320 226"
+        viewBox="0 0 326 234"
         role="img"
         aria-label="Прямоугольный параллелепипед с основанием 3 на 4 и изменяемой высотой"
       >
