@@ -1,0 +1,71 @@
+.grid {
+  display: grid;
+  grid-template-columns: minmax(275px, 1fr) 2fr;
+  gap: 20px;
+  align-items: start;
+}
+.list {
+  padding: 12px;
+}
+.list h2 {
+  padding: 10px 10px 15px;
+}
+.list ol,
+.terms {
+  list-style: none;
+  padding: 0;
+}
+.list li + li {
+  margin-top: 4px;
+}
+.list a {
+  font-size: 0.9rem;
+  color: var(--secondary);
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 11px 12px;
+  border-radius: 4px;
+}
+.list a span {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+.list a:hover {
+  background: var(--subtle);
+}
+.list .active,
+.list .active:hover {
+  color: var(--active);
+  background: var(--tint);
+  font-weight: 570;
+}
+.list a svg {
+  margin-left: auto;
+}
+.terms {
+  margin-top: 10px;
+  line-height: 1.85;
+  font-size: 0.94rem;
+}
+.terms span {
+  color: var(--secondary);
+}
+@media (max-width: 800px) {
+  .grid {
+    grid-template-columns: 100%;
+  }
+  .list ol {
+    position: relative;
+    max-height: 168px;
+    overflow: auto;
+    padding: 5px;
+    scroll-padding: 5px;
+  }
+  .list h2 {
+    padding-block: 5px 8px;
+  }
+  .list a {
+    font-size: 0.85rem;
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "app": "math-lab",
+  "version": 1,
+  "exportedAt": "2026-12-14T06:35:30.172Z",
+  "progress": {
+    "settings": {
+      "textSize": "extra"
+    },
+    "visits": [
+      {
+        "lessonId": "notation",
+        "openedAt": "2026-12-14T06:35:29.894Z",
+        "note": "Что означает знак ×?"
+      },
+      {
+        "lessonId": "arrays",
+        "openedAt": "2026-12-14T06:35:29.663Z",
+        "note": "Строки и столбцы\nКөбейту"
+      }
+    ]
+  }
+}

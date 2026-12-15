@@ -1,0 +1,290 @@
+.skip {
+  position: fixed;
+  top: -100px;
+  z-index: 10;
+  left: 12px;
+  padding: 10px;
+  background: white;
+}
+.skip:focus {
+  top: 8px;
+}
+.header {
+  display: flex;
+  align-items: center;
+  height: var(--header);
+  background: white;
+  border-bottom: 1px solid var(--border);
+  padding: 0 clamp(18px, 2.2vw, 40px);
+  position: relative;
+  z-index: 3;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 20px;
+  letter-spacing: -0.035em;
+  font-weight: 800;
+  white-space: nowrap;
+  margin-right: clamp(30px, 5vw, 100px);
+}
+.brand img {
+  width: 29px;
+  height: 33px;
+}
+.brand b {
+  color: var(--accent);
+  font-weight: 800;
+}
+.nav {
+  display: flex;
+  gap: clamp(18px, 2.6vw, 55px);
+  height: 100%;
+  align-items: stretch;
+  flex: 1;
+}
+.nav a {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-weight: 525;
+  font-size: clamp(14px, 0.91rem, 17px);
+  color: var(--secondary);
+  position: relative;
+}
+.nav a:last-child {
+  margin-left: auto;
+}
+.nav .active,
+.nav a:hover {
+  color: var(--accent);
+}
+.active:after {
+  content: '';
+  position: absolute;
+  height: 3px;
+  background: var(--accent);
+  bottom: -1px;
+  left: 0;
+  right: 0;
+}
+.location {
+  border-left: 1px solid var(--border);
+  margin-left: 23px;
+  padding-left: 23px;
+  color: var(--muted);
+  font-size: 0.785rem;
+  gap: 8px;
+  display: flex;
+  align-items: center;
+}
+.main {
+  outline: none;
+}
+@media (min-width: 761px) and (max-width: 1140px) {
+  .location {
+    display: none;
+  }
+  .nav {
+    gap: 20px;
+  }
+  .nav a {
+    font-size: 14px;
+  }
+  .brand {
+    margin-right: 28px;
+  }
+}
+@media (min-width: 761px) and (max-width: 895px) {
+  .nav svg {
+    display: none;
+  }
+  .nav {
+    gap: 16px;
+  }
+  .brand {
+    font-size: 17px;
+  }
+}
+@media (max-width: 760px) {
+  .brand {
+    font-size: 17px;
+    gap: 8px;
+    margin-right: 0;
+  }
+  .brand img {
+    width: 25px;
+    height: 28px;
+  }
+  .location {
+    margin-left: auto;
+    border: none;
+    padding: 0;
+    font-size: 12px;
+  }
+  .nav {
+    position: fixed;
+    z-index: 4;
+    bottom: 0;
+    inset-inline: 0;
+    gap: 0;
+    height: auto;
+    background: white;
+    border-top: 1px solid var(--border);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .nav a {
+    min-width: 0;
+    flex: 1;
+    flex-direction: column;
+    gap: 5px;
+    padding: 12px 0 10px;
+    font-size: clamp(9px, 2.53vw, 13px);
+  }
+  .nav svg {
+    width: 20px;
+    height: 20px;
+  }
+  .active:after {
+    top: -1px;
+    height: 2px;
+  }
+  .main {
+    padding-bottom: calc(66px + env(safe-area-inset-bottom));
+  }
+}
+.short {
+  display: none;
+}
+@media (min-width: 761px) and (max-width: 1010px) {
+  .nav svg {
+    display: none;
+  }
+  .brand {
+    margin-right: 22px;
+  }
+  .nav {
+    gap: 14px;
+  }
+  .nav a {
+    font-size: 13px;
+  }
+}
+@media (max-width: 760px) {
+  .long {
+    display: none;
+  }
+  .short {
+    display: block;
+  }
+}
+@media (min-width: 761px) and (max-width: 1020px) {
+  .long {
+    display: none;
+  }
+  .short {
+    display: block;
+  }
+}
+@media (min-width: 1021px) and (max-width: 1300px) {
+  .nav {
+    gap: 16px;
+  }
+  .brand {
+    margin-right: 24px;
+  }
+  .location {
+    display: none;
+  }
+  .nav a {
+    font-size: 14px;
+  }
+}
+@media (max-width: 460px) {
+  .nav a {
+    font-size: clamp(8.5px, 2.32vw, 10px);
+  }
+  .nav a:nth-child(6) {
+    flex: 1.22;
+  }
+  .nav a:last-child {
+    flex: 1.16;
+  }
+}
+
+.diagnostic {
+  display: none;
+}
+@media (max-width: 760px) {
+  .nav a[href$='/diagnostics'],
+  .location {
+    display: none;
+  }
+  .diagnostic {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: auto;
+    color: var(--active);
+    font-size: 13px;
+    font-weight: 560;
+  }
+}
+@media (min-width: 761px) and (max-width: 1180px) {
+  .nav svg,
+  .long,
+  .location {
+    display: none;
+  }
+  .short {
+    display: block;
+  }
+  .nav {
+    gap: clamp(9px, 1.6vw, 20px);
+  }
+  .brand {
+    margin-right: 20px;
+  }
+}
+@media (min-width: 1181px) and (max-width: 1480px) {
+  .nav {
+    gap: 20px;
+  }
+  .brand {
+    margin-right: 32px;
+  }
+  .nav a {
+    font-size: 14px;
+  }
+}
+@media (min-width: 761px) and (max-width: 1380px) {
+  .location {
+    display: none;
+  }
+  .nav {
+    gap: clamp(8px, 1.27vw, 16px);
+  }
+}
+@media (min-width: 761px) and (max-width: 860px) {
+  .nav {
+    gap: 9px;
+  }
+  .brand {
+    margin-right: 14px;
+  }
+}
+@media (max-width: 760px) {
+  .nav a[href$='/exam'] {
+    flex: 0.72;
+  }
+  .nav a[href$='/practice'] {
+    flex: 1.08;
+  }
+  .nav a[href$='/reference'] {
+    flex: 1.28;
+  }
+  .nav a:last-child {
+    flex: 1.2;
+  }
+}

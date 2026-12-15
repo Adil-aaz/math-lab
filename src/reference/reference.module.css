@@ -1,0 +1,87 @@
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 270px;
+  gap: clamp(20px, 4vw, 60px);
+  align-items: start;
+}
+.content {
+  overflow: hidden;
+}
+.search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin: 18px;
+}
+.search svg {
+  position: absolute;
+  left: 16px;
+  color: var(--muted);
+}
+.search input[type='search'] {
+  padding: 10px 15px 10px 46px;
+  font-size: 0.93rem;
+}
+.table {
+  border-collapse: collapse;
+  text-align: left;
+  width: 100%;
+  table-layout: fixed;
+  font-size: 0.93rem;
+}
+.table td,
+.table th {
+  border-top: 1px solid var(--line);
+  padding: 11px 24px;
+  overflow-wrap: anywhere;
+}
+.table td + td {
+  color: var(--secondary);
+}
+.table th {
+  background: var(--subtle);
+  font-weight: 600;
+  color: var(--secondary);
+  font-size: 0.84rem;
+}
+.layout aside {
+  padding-top: 12px;
+}
+.layout h2 {
+  margin-bottom: 14px;
+}
+.layout a {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.93rem;
+  font-weight: 540;
+  padding: 14px 0;
+}
+.layout a:hover {
+  color: var(--accent);
+}
+.layout p {
+  margin-top: 22px;
+  line-height: 1.6;
+}
+@media (max-width: 850px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 520px) {
+  .search {
+    margin: 12px;
+  }
+  .table th,
+  .table td {
+    padding: 11px 10px;
+    font-size: 0.845rem;
+  }
+  .search input[type='search'] {
+    font-size: 0.85rem;
+  }
+}
