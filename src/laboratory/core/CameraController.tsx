@@ -8,6 +8,7 @@ export type CameraProps = {
   view: View | null
   onView: (view: View | null) => void
   extent: Point
+  boundingRadius?: number
 }
 
 const directions: Record<View, Point> = {
@@ -17,7 +18,13 @@ const directions: Record<View, Point> = {
   side: [1, 0, 0],
 }
 
-export function CameraController({ control, view, onView, extent: [x, y, z] }: CameraProps) {
+export function CameraController({
+  control,
+  view,
+  onView,
+  extent: [x, y, z],
+  boundingRadius,
+}: CameraProps) {
   const {
     camera,
     gl,
@@ -109,7 +116,7 @@ export function CameraController({ control, view, onView, extent: [x, y, z] }: C
   useLayoutEffect(() => {
     const controls = orbit.current!
     const factor = camera.zoom / fit.current
-    const diameter = Math.hypot(x, y, z)
+    const diameter = boundingRadius === undefined ? Math.hypot(x, y, z) : 2 * boundingRadius
     const w = view === 'side' ? z : view === 'top' || view === 'front' ? x : diameter
     const h = view === 'top' ? z : view === 'side' || view === 'front' ? y : diameter
     fit.current = Math.min(Math.max(1, width - 116) / w, Math.max(1, height - 60) / h)
@@ -118,6 +125,6 @@ export function CameraController({ control, view, onView, extent: [x, y, z] }: C
     camera.zoom = fit.current * factor
     camera.updateProjectionMatrix()
     invalidate()
-  }, [camera, invalidate, x, y, z, width, height, view])
+  }, [camera, invalidate, x, y, z, width, height, view, boundingRadius])
   return null
 }

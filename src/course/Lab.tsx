@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { Box } from 'lucide-react'
 import { initial, measure, result } from '../laboratory/experiments/cuboid/mathematics'
 import { VolumeIntro } from '../laboratory/experiments/volume/VolumeIntro'
+import { VectorIntro } from '../laboratory/experiments/vectors/VectorSvg'
 import type { Skill } from './model'
 import s from './course.module.css'
 
@@ -182,6 +183,7 @@ export function Lab({ skill }: { skill: Skill }) {
     return <Axis />
   if (skill.id === 'diagonal') return <Space />
   if (skill.id === 'volume') return <VolumeIntro />
+  if (skill.id === 'dot3') return <VectorIntro />
   if (skill.id === 'derivative') return <Tangent />
   return null
 }
