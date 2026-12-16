@@ -538,3 +538,89 @@ test.describe('Симметрия и перенос в пространстве'
     expect(saved.ent.notes).toEqual(before.ent.notes)
   })
 })
+
+test.describe('Сечения тел вращения', () => {
+  const lesson = '/lesson/course/solid-figures/section'
+  const lab = lesson + '/lab'
+  test('Поворот, сравнение тел, перевод диаметра в радиус и точные размеры на схеме', async ({
+    page,
+  }) => {
+    const readings = page.locator('output b')
+    await page.goto(lesson)
+    await expect(page.locator('canvas')).toHaveCount(0)
+    await page.getByText('Открыть 3D-лабораторию').click()
+    await expect(page.locator('canvas')).toBeVisible()
+    await expect(vertex(page, 'h = 4')).toBeVisible()
+    await expect(readings).toHaveText(['ℓ = 5', 'S = 12'])
+    await button(page, 'Сверху').click()
+    await page.locator('#section-rotation').fill('135')
+    await expect(page.getByText('135°')).toBeVisible()
+    await page.getByLabel('Показать тело').uncheck()
+    await expect(readings).toHaveText(['ℓ = 5', 'S = 12'])
+    await button(page, 'Цилиндр').click()
+    await expect(readings).toHaveText(['ℓ = 4', 'S = 24'])
+    await button(page, 'Диаметр').click()
+    const diameter = field(page, 'Диаметр d')
+    await expect(diameter).toHaveValue('6')
+    await diameter.fill('10')
+    await field(page, 'Высота h').fill('12')
+    await expect(readings).toHaveText(['ℓ = 12', 'S = 120'])
+    await button(page, 'Конус').click()
+    await expect(readings).toHaveText(['ℓ = 13', 'S = 60'])
+    await diameter.fill('9.5')
+    await expect(diameter).toHaveAttribute('aria-invalid', 'true')
+    await expect(readings).toHaveText(['ℓ = 13', 'S = 60'])
+    await diameter.press('Escape')
+    await expect(diameter).toHaveValue('10')
+    await button(page, 'Радиус').click()
+    await expect(field(page, 'Радиус r')).toHaveValue('5')
+    await field(page, 'Радиус r').fill('3,5')
+    await button(page, 'Схема').click()
+    await expect(page.getByRole('img', { name: 'Осевое сечение конуса' })).toBeVisible()
+    await expect(readings).toHaveText(['ℓ = 12,5', 'S = 42'])
+    await button(page, '3D').click()
+    await expect(page.locator('#section-rotation')).toHaveValue('135')
+    await button(page, 'Сбросить').click()
+    await expect(page.getByLabel('Показать тело')).toBeChecked()
+    await expect(page.locator('#section-rotation')).toHaveValue('45')
+    await expect(readings).toHaveText(['ℓ = 5', 'S = 12'])
+  })
+
+  test('Без 3D доступны три вопроса, в журнал попадает только самостоятельная задача', async ({
+    page,
+  }) => {
+    await page.goto(lesson)
+    await page.getByLabel('Моя заметка').fill('Плоскость проходит через ось')
+    await expect(page.getByText('Сохранено в браузере')).toBeVisible()
+    const before = await backup(page)
+    await page.route('**/AxialScene-*.js', (route) => route.abort())
+    await page.goto(lab)
+    await expect(page.getByText(/Не удалось запустить 3D/)).toBeVisible()
+    await button(page, '16').click()
+    await expect(page.getByText('Попробуйте ещё раз.')).toBeVisible()
+    for (const [answer, slant, area] of [
+      ['24', '3', '24'],
+      ['13', '13', '60'],
+      ['108', '15', '108'],
+    ] as const) {
+      await button(page, answer).click()
+      await button(page, 'Показать на модели').click()
+      await expect(page.locator('output b')).toHaveText(['ℓ = ' + slant, 'S = ' + area])
+      if (answer !== '108') await button(page, 'Следующий вопрос').click()
+    }
+    await page.getByText('К тренировке', { exact: true }).click()
+    await expect(page).toHaveURL(/section\/train-B$/)
+    const after = await backup(page)
+    expect(after.ent).toEqual(before.ent)
+    expect(after.progress).toEqual(before.progress)
+    await page.goto(lab)
+    await page.getByText('Самостоятельная задача').click()
+    await page.getByRole('radio').first().click()
+    await button(page, 'Проверить').click()
+    await expect(page.getByText('Разбор', { exact: true })).toBeVisible()
+    const saved = await backup(page)
+    expect(saved.ent.attempts).toHaveLength(1)
+    expect(saved.ent.attempts[0].task).toBe('course-section-control-B')
+    expect(saved.ent.notes).toEqual(before.ent.notes)
+  })
+})

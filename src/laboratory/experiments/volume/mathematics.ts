@@ -49,9 +49,4 @@ export function measure(settings: Settings) {
 }
 export type Measures = ReturnType<typeof measure>
 
-// Сравнение с неокруглённым значением отличает точный результат от приближения.
-const decimal = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 6, useGrouping: false })
-export function value(n: number) {
-  const rounded = Number(n.toFixed(n < 0.01 ? 6 : 3))
-  return (Math.abs(rounded - n) < 1e-10 ? '= ' : '≈ ') + decimal.format(rounded)
-}
+export { value } from '../../length'

@@ -17,8 +17,17 @@ type Props = {
   hints: Record<View, string>
   children: ReactNode
   toolbar?: ReactNode
+  sceneControls?: ReactNode
 }
-export function ScenePanel({ control, scene, diagram, hints, toolbar, children }: Props) {
+export function ScenePanel({
+  control,
+  scene,
+  diagram,
+  hints,
+  toolbar,
+  sceneControls,
+  children,
+}: Props) {
   const [mode, setMode] = useState<'3d' | 'svg'>('3d')
   const [message, setMessage] = useState('')
   const [view, setView] = useState<View | null>('oblique')
@@ -76,6 +85,7 @@ export function ScenePanel({ control, scene, diagram, hints, toolbar, children }
             <Move3D size={15} /> {hints[view ?? 'oblique']}
           </p>
           <ViewControls control={control} view={view} />
+          {sceneControls}
         </>
       )}
       {children}

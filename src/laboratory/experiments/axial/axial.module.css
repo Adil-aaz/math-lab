@@ -1,0 +1,85 @@
+.rotate {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.85rem;
+  font-weight: 550;
+  gap: 5px 12px;
+  padding: 10px var(--pad);
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+}
+.rotate label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.rotate b {
+  font: 500 0.92rem var(--mono);
+  color: #00745b;
+}
+.rotate input {
+  accent-color: #007e69;
+  margin: 0;
+  cursor: pointer;
+}
+.rotate input[type='range'] {
+  width: 100%;
+  min-height: 26px;
+}
+.rotate input[type='checkbox'] {
+  width: 17px;
+  height: 17px;
+}
+.inputMode {
+  margin-top: 10px;
+}
+.inputMode button,
+.solids button {
+  flex: 1 1 auto;
+  text-align: center;
+}
+.solids button {
+  white-space: nowrap;
+}
+.controls .inputMode button {
+  padding-inline: 6px;
+}
+.controls p + div {
+  margin-top: 8px;
+}
+@media (max-width: 1170px) {
+  .solids {
+    flex-basis: 100%;
+    order: 1;
+  }
+}
+@media (max-width: 760px) {
+  .station {
+    --scene-height: clamp(210px, 28svh, 295px);
+  }
+  .rotate {
+    font-size: 0.77rem;
+    padding: 8px 12px;
+  }
+  .station output small {
+    font-size: 0.78rem;
+  }
+}
+@media (max-width: 370px) {
+  .station {
+    --scene-height: 180px;
+  }
+  .rotate {
+    padding: 5px 8px;
+    gap: 3px 5px;
+    font-size: 0.71rem;
+  }
+  .rotate b {
+    font-size: 0.75rem;
+  }
+  .station output {
+    padding-block: 7px;
+  }
+}
