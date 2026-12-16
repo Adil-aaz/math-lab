@@ -6,7 +6,7 @@ import { Line } from '../../core/Line'
 import { useSceneLabels } from '../../core/useSceneLabels'
 import type { CameraProps } from '../../core/CameraController'
 import type { Point } from '../../types'
-import { section } from './geometry'
+import { section, type Focus } from './geometry'
 import type { Measures } from './mathematics'
 
 function Shell({ m, unit }: { m: Measures; unit: number }) {
@@ -50,19 +50,24 @@ function Shell({ m, unit }: { m: Measures; unit: number }) {
 
 type Props = Omit<CameraProps, 'extent' | 'boundingRadius'> & {
   m: Measures
+  focus?: Focus
   degrees: number
   showBody: boolean
   onFailure: () => void
 }
-export default function AxialScene({ m, degrees, showBody, ...camera }: Props) {
-  const model = useMemo(() => section(m, degrees), [m, degrees])
+export default function AxialScene({ m, focus, degrees, showBody, ...camera }: Props) {
+  const model = useMemo(() => section(m, degrees, focus), [m, degrees, focus])
   const { diameter, h, cone } = m
   const topView = camera.view === 'top'
-  const overlay = useSceneLabels(topView ? model.labels.slice(0, 1) : model.labels)
+  const overlay = useSceneLabels(
+    topView
+      ? model.labels.filter((label) => label.kind === 'r' || label.kind === 'd-width')
+      : model.labels,
+  )
   const unit = (topView ? diameter : Math.hypot(diameter, h)) / 390
   const { left, right, top, base, upperRight, outline } = model
   const triangles: Point[] = cone
-    ? [left, right, top]
+    ? [focus === 'triangle' ? base : left, right, top]
     : [left, right, upperRight, left, upperRight, outline[3]!]
   return (
     <>
@@ -78,7 +83,7 @@ export default function AxialScene({ m, degrees, showBody, ...camera }: Props) {
           <meshBasicMaterial
             color="#14a38a"
             transparent
-            opacity={0.28}
+            opacity={focus === 'body' ? 0 : 0.28}
             side={DoubleSide}
             depthWrite={false}
           />

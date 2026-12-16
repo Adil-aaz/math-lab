@@ -26,6 +26,7 @@ import {
 import type { Skill } from './model'
 import { useTime } from './useTime'
 import { Lab } from './Lab'
+import { checkAnswer } from '../laboratory/experiments/axial/lesson'
 import { Laboratory } from '../laboratory/Laboratory'
 import { experimentFor } from '../laboratory/registry'
 import p from '../practice/practice.module.css'
@@ -173,6 +174,17 @@ function Plan({ skill, open, due }: { skill: Skill; open: boolean; due?: number 
   )
 }
 function Theory({ skill }: { skill: Skill }) {
+  if (skill.id === 'section')
+    return (
+      <article className="panel">
+        <Lab skill={skill} />
+        <header className={p.bar}>
+          <h2>Дополнительные примеры</h2>
+        </header>
+        <Example skill={skill} level="B" />
+        <Example skill={skill} level="C" />
+      </article>
+    )
   return (
     <article className="panel">
       <header className={p.bar}>
@@ -231,7 +243,15 @@ function Work({ q }: { q: Exercise }) {
               {result.result !== 'correct' && (
                 <div className={p.hint}>
                   <strong>Проверьте этот шаг</strong>
-                  <p>{q.skill.trap}</p>
+                  <p>
+                    {q.skill.id === 'section' && result.result === 'incorrect'
+                      ? checkAnswer(
+                          q.level,
+                          q.choices[result.answer[0]!]!,
+                          q.choices[q.solution[0]!]!,
+                        )
+                      : q.skill.trap}
+                  </p>
                 </div>
               )}
             </>

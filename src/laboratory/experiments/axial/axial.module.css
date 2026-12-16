@@ -83,3 +83,14 @@
     padding-block: 7px;
   }
 }
+.controls .picker {
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+.picker select {
+  flex: 1 1 100px;
+  min-width: 0;
+  max-width: 100%;
+  font: inherit;
+  padding: 6px;
+}

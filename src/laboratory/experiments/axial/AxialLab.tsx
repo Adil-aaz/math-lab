@@ -1,4 +1,7 @@
 import { lazy, useMemo, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router'
+import { concepts, explain } from './lesson'
+import type { Focus } from './geometry'
 import { RotateCcw } from 'lucide-react'
 import { ParameterControl } from '../../components/ParameterControl'
 import { ScenePanel } from '../../components/ScenePanel'
@@ -21,7 +24,14 @@ const hints = {
 }
 
 export function AxialLab({ practice }: { practice: string }) {
-  const [settings, set] = useState(initial)
+  const [params] = useSearchParams()
+  const [settings, set] = useState<Settings>({
+    ...initial,
+    solid: params.get('solid') === 'cylinder' ? 'cylinder' : 'cone',
+  })
+  const [focus, highlight] = useState<Focus | undefined>(
+    () => concepts.find(([id]) => id === params.get('part'))?.[0],
+  )
   const [diameterInput, chooseDiameter] = useState(false)
   const [degrees, rotate] = useState(45)
   const [showBody, show] = useState(true)
@@ -30,6 +40,7 @@ export function AxialLab({ practice }: { practice: string }) {
   const station = useRef<HTMLDivElement>(null)
   function apply(next: Settings) {
     set(next)
+    highlight(undefined)
     chooseDiameter(false)
     rotate(45)
     show(true)
@@ -80,8 +91,10 @@ export function AxialLab({ practice }: { practice: string }) {
             toolbar={selector}
             sceneControls={rotation}
             hints={hints}
-            diagram={<SectionSvg m={m} />}
-            scene={(props) => <Scene {...props} m={m} degrees={degrees} showBody={showBody} />}
+            diagram={<SectionSvg m={m} focus={focus} />}
+            scene={(props) => (
+              <Scene {...props} m={m} focus={focus} degrees={degrees} showBody={showBody} />
+            )}
           >
             <output className={s.reading} aria-label="Измерения сечения">
               <span>
@@ -139,6 +152,26 @@ export function AxialLab({ practice }: { practice: string }) {
               ? 'Диаметр от 2 до 80 с шагом 1. Высота от 1 до 40 с шагом 0,5.'
               : 'От 1 до 40 с шагом 0,5.'}
           </p>
+          <label className={t.picker}>
+            Выделить на модели
+            <select
+              value={focus ?? ''}
+              onChange={(e) => {
+                highlight(concepts.find(([id]) => id === e.target.value)?.[0])
+                control.current?.view('oblique')
+                rotate(45)
+                show(true)
+              }}
+            >
+              <option value="">Все размеры</option>
+              {concepts.map(([id, title]) => (
+                <option key={id} value={id}>
+                  {title}
+                </option>
+              ))}
+            </select>
+          </label>
+          {focus && <p aria-live="polite">{explain(focus, m.cone)}</p>}
           <h2>Сравнение сечений</h2>
           <p>
             При одинаковых радиусе и высоте треугольник занимает половину площади прямоугольника.

@@ -10,7 +10,10 @@ export const colors = {
   slant: '#007861',
   angle: '#397466',
 }
-export function section(m: Measures, degrees: number) {
+export type Focus =
+  'body' | 'radius' | 'diameter' | 'height' | 'slant' | 'cut' | 'triangle' | 'area'
+
+export function section(m: Measures, degrees: number, focus?: Focus) {
   const { r, h, cone, slant } = m
   const angle = (degrees * Math.PI) / 180
   const x = Math.cos(angle),
@@ -30,13 +33,21 @@ export function section(m: Measures, degrees: number) {
   function add(a: Point, b: Point, color: string, weight: number) {
     strokes.push({ segment: [a, b], color, weight })
   }
-  add(left, base, colors.edge, 1.35)
-  add(base, right, colors.radius, 2.4)
+  const single =
+    focus === 'radius' || focus === 'diameter' || focus === 'height' || focus === 'slant'
+  const muted = '#91a6bf'
+  const emphasis = (part: Focus, color: string, weight: number): [string, number] =>
+    focus === part ? [color, 4] : single ? [muted, 1] : [color, weight]
+  if (focus === 'diameter' || focus === 'area') add(left, right, colors.radius, 4)
+  else {
+    add(left, base, colors.edge, 1.35)
+    add(base, right, ...emphasis('radius', colors.radius, 2.4))
+  }
   const topStrokes = strokes.slice()
   add(left, upperLeft, colors.edge, 1.35)
   if (!cone) add(upperLeft, upperRight, colors.edge, 1.35)
-  add(base, top, colors.height, 1.8)
-  add(right, upperRight, colors.slant, 2.4)
+  add(base, top, ...emphasis('height', colors.height, 1.8))
+  add(right, upperRight, ...emphasis('slant', colors.slant, 2.4))
   const d = Math.min(Math.max(r, h) * 0.065, Math.min(r, h) * 0.23)
   add(point(d, 0), point(d, d), colors.angle, 1)
   add(point(d, d), point(0, d), colors.angle, 1)
@@ -67,5 +78,25 @@ export function section(m: Measures, degrees: number) {
       color: colors.slant,
     },
   ]
-  return { outline, strokes, topStrokes, labels, base, top, left, right, upperRight }
+  const diameter: Label = {
+    from: left,
+    to: right,
+    text: 'd = ' + format(m.diameter),
+    compact: 'd',
+    kind: 'd-width',
+    color: colors.radius,
+  }
+  const shown =
+    focus === 'body'
+      ? []
+      : focus === 'diameter'
+        ? [diameter]
+        : single
+          ? labels.filter(
+              (label) => label.kind === (focus === 'slant' ? 'l' : focus === 'radius' ? 'r' : 'h'),
+            )
+          : focus === 'area'
+            ? [diameter, labels[1]!]
+            : labels
+  return { outline, strokes, topStrokes, labels: shown, base, top, left, right, upperRight }
 }

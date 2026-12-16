@@ -624,3 +624,102 @@ test.describe('Сечения тел вращения', () => {
     expect(saved.ent.notes).toEqual(before.ent.notes)
   })
 })
+
+test.describe('EDU-01 · Осевые сечения', () => {
+  const lesson = '/lesson/course/solid-figures/section'
+  test('От проверки основ к самостоятельной попытке без подсказок', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    const before = await backup(page)
+    await page.goto(lesson)
+    const guide = page.getByRole('region', { name: 'Урок о сечениях' })
+    const options = guide.getByRole('group', { name: 'Варианты ответа' }).getByRole('button')
+    await options.first().click()
+    await expect(guide.getByText(/Продлите его/)).toBeVisible()
+    await guide.getByText('Сверить решение').first().click()
+    await expect(guide.getByText(/Диаметр обязательно/)).toBeVisible()
+    await expect(button(page, 'Дальше')).toBeDisabled()
+    for (const [i, correct] of [1, 0, 2, 1, 0, 2].entries()) {
+      await options.nth(correct).click()
+      await button(page, i === 5 ? 'К фигурам' : 'Дальше').click()
+    }
+    await expect(guide.getByText(/вафельный рожок остриём/)).toBeVisible()
+    const parts = guide.getByRole('group', { name: 'Части фигуры' })
+    for (const [label, value] of [
+      ['Радиус', 'r = 3'],
+      ['Диаметр', 'd = 6'],
+      ['Высота', 'h = 4'],
+      ['Образующая', 'ℓ = 5'],
+    ] as const) {
+      await parts.getByRole('button', { name: label, exact: true }).click()
+      await expect(guide.locator('svg text')).toHaveText(value)
+    }
+    await button(page, 'Цилиндр').click()
+    await expect(guide.locator('svg text')).toHaveText('ℓ = 4')
+    await button(page, '3. Примеры').click()
+    for (const [i, answer] of ['10 см', '17 м', '168 см²', '126 см²'].entries()) {
+      await button(page, 'Пример ' + (i + 1)).click()
+      await button(page, 'Начать вычисления').click()
+      await button(page, 'Продолжить вычисления').click()
+      await button(page, 'Продолжить вычисления').click()
+      await expect(guide.getByText('Ответ — ' + answer + '.')).toBeVisible()
+      await expect(guide.getByText('Проверка.', { exact: true })).toBeVisible()
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
+    }
+    await button(page, 'Выбрать метод').click()
+    for (const [i, correct] of [1, 0, 2, 1, 2, 0].entries()) {
+      await options.nth((correct + 1) % 3).click()
+      await expect(guide.getByText('Проверьте ход мысли.', { exact: true })).toBeVisible()
+      await options.nth(correct).click()
+      await button(page, i === 5 ? 'К задачам' : 'Дальше').click()
+    }
+    await page.getByRole('link', { name: 'Задача B', exact: true }).click()
+    await expect(page).toHaveURL(/section\/control-B$/)
+    await expect(button(page, 'Подсказка')).toHaveCount(0)
+    const after = await backup(page)
+    expect(after.ent).toEqual(before.ent)
+    expect(after.progress).toEqual(before.progress)
+  })
+  test('Последовательное сравнение фигур без пропуска цилиндра', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 720 })
+    await page.goto(lesson)
+    await button(page, '2. На модели').click()
+    const diagram = page.locator('figure svg[role=img]')
+    for (const title of [
+      'Фигуры',
+      'Радиус',
+      'Диаметр',
+      'Высота',
+      'Образующая',
+      'Сечение',
+      'Длины',
+      'Площадь',
+    ]) {
+      if (title !== 'Фигуры') await button(page, 'Далее · ' + title).click()
+      await expect(diagram).toHaveAttribute('aria-label', /конуса/)
+      if (['Фигуры', 'Образующая', 'Сечение', 'Длины', 'Площадь'].includes(title)) {
+        await button(page, 'Сравнить с цилиндром').click()
+        await expect(diagram).toHaveAttribute('aria-label', /цилиндра/)
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
+    }
+    await button(page, 'К примерам').click()
+    await expect(button(page, 'Начать вычисления')).toBeVisible()
+  })
+  test('Выделение переносится из урока в 3D и сохраняется на схеме', async ({ page }) => {
+    await page.goto(lesson)
+    await button(page, '2. На модели').click()
+    await button(page, 'Цилиндр').click()
+    await button(page, 'Диаметр').click()
+    await page.getByText('Открыть 3D-лабораторию').click()
+    await expect(vertex(page, 'd = 6')).toBeVisible()
+    await expect(page.locator('output b')).toHaveText(['ℓ = 4', 'S = 24'])
+    await page.getByLabel('Выделить на модели').selectOption('radius')
+    await expect(vertex(page, 'r = 3')).toBeVisible()
+    await button(page, 'Схема').click()
+    await expect(
+      page.getByRole('img', { name: 'Осевое сечение цилиндра' }).locator('text'),
+    ).toHaveText('r = 3')
+    await button(page, 'Сбросить').click()
+    await expect(page.getByLabel('Выделить на модели')).toHaveValue('')
+  })
+})

@@ -1,3 +1,4 @@
+import { basics, methods, examples } from '../../src/laboratory/experiments/axial/lesson'
 import { expect, it } from 'vitest'
 import {
   measure,
@@ -77,4 +78,62 @@ it('Каждый ответ самопроверки совпадает с по�
     expect(Number(options[answer])).toBe(i === 1 ? m.slant : m.area)
     expect(new Set(options).size).toBe(options.length)
   })
+})
+
+it('Четыре примера сверены с длинами и площадями соответствующей фигуры', () => {
+  expect(examples.map((e) => e.answer)).toEqual([10, 17, 168, 126])
+  examples.forEach(({ model, answer, steps, check, unit }, index) => {
+    const m = measure(model)
+    expect(answer).toBe(index < 2 ? m.slant : m.area)
+    expect(steps.at(-1)).toContain(answer + ' ' + unit)
+    expect(check.length).toBeGreaterThan(20)
+    if (index === 2) expect(Math.sqrt(m.slant ** 2 - m.r ** 2)).toBe(m.h)
+  })
+})
+
+it('Подсветка показывает нужные отрезки в любом положении сечения', () => {
+  for (const solid of ['cone', 'cylinder'] as const) {
+    const m = measure({ ...initial, solid })
+    for (let angle = 0; angle <= 180; angle += 5) {
+      for (const [part, length, label] of [
+        ['radius', 3, 'r'],
+        ['diameter', 6, 'd'],
+        ['height', 4, 'h'],
+        ['slant', m.slant, 'ℓ'],
+      ] as const) {
+        const { strokes, labels, base } = section(m, angle, part)
+        const segment = strokes.filter((line) => line.weight === 4)
+        expect(segment).toHaveLength(1)
+        const [a, b] = segment[0]!.segment
+        expect(distance(a, b)).toBeCloseTo(length, 10)
+        expect(labels.map((item) => item.text)).toEqual([label + ' = ' + length])
+        expect([labels[0]!.from, labels[0]!.to]).toEqual([a, b])
+        if (part === 'diameter')
+          expect(distance(a, base) + distance(base, b)).toBeCloseTo(length, 10)
+      }
+    }
+  }
+})
+
+it('Все ответы получают пояснения и варианты повторной работы', () => {
+  expect(basics.map((q) => q.choices[q.correct]![0])).toEqual([
+    'От края до края через О',
+    '4 и 16',
+    '15',
+    '12 см²',
+    'Есть угол 90°',
+    '10',
+  ])
+  expect(methods.map((q) => q.correct)).toEqual([1, 0, 2, 1, 2, 0])
+  for (const q of [...basics, ...methods]) {
+    expect(q.retry.every(Boolean)).toBe(true)
+    expect(new Set(q.choices.map((x) => x[1])).size).toBe(q.choices.length)
+    expect(q.choices.every((x) => x[1].length > 20)).toBe(true)
+  }
+  for (const q of questions) {
+    expect(q.retry).toBeTruthy()
+    q.options.forEach((option, i) => {
+      if (i !== q.answer) expect(q.mistakes?.[option]).toBeTruthy()
+    })
+  }
 })

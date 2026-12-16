@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import { Box } from 'lucide-react'
 import { initial, measure, result } from '../laboratory/experiments/cuboid/mathematics'
-import { AxialIntro } from '../laboratory/experiments/axial/SectionSvg'
+import { AxialLesson } from '../laboratory/experiments/axial/AxialLesson'
 import { VolumeIntro } from '../laboratory/experiments/volume/VolumeIntro'
 import { VectorIntro } from '../laboratory/experiments/vectors/VectorSvg'
 import { TransformIntro } from '../laboratory/experiments/transform/TransformSvg'
@@ -183,7 +183,7 @@ export function Lab({ skill }: { skill: Skill }) {
     ].includes(skill.id)
   )
     return <Axis />
-  if (skill.id === 'section') return <AxialIntro />
+  if (skill.id === 'section') return <AxialLesson />
   if (skill.id === 'diagonal') return <Space />
   if (skill.id === 'volume') return <VolumeIntro />
   if (skill.id === 'dot3') return <VectorIntro />
