@@ -1,7 +1,7 @@
 import { Link } from 'react-router'
 import { Box } from 'lucide-react'
-import { angleText, coordinates, initial, measure, relation, type Measures } from './mathematics'
-import { colors } from './geometry'
+import { angleText, initial, measure, relation, type Measures } from './mathematics'
+import { colors, coordinates } from '../../core/coordinates'
 import s from '../../../course/course.module.css'
 
 // Вид перпендикулярно плоскости пары. Биссектриса направлена вверх.

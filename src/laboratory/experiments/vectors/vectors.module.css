@@ -8,37 +8,10 @@
   background: var(--surface);
   border-top: 1px solid var(--line);
 }
-.first,
-.second,
 .examples {
   margin-top: 10px;
   padding-top: 12px;
   border-top: 1px solid var(--line);
-}
-.first h3,
-.first label b {
-  color: var(--active);
-}
-.second h3,
-.second label b {
-  color: #00745b;
-}
-.second input[type='range'] {
-  accent-color: #007e69;
-}
-.controls :is(.first, .second) > div {
-  grid-template-columns: auto minmax(0, 1fr) 55px;
-  gap: 4px 9px;
-  margin-top: 6px;
-}
-.controls :is(.first, .second) input[type='range'] {
-  grid-column: 2;
-  grid-row: 1;
-  min-height: 32px;
-}
-.controls label b {
-  display: inline-block;
-  width: 1.25em;
 }
 .examples p {
   margin: 7px 0 10px;

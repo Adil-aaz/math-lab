@@ -3,11 +3,12 @@ import type { Point } from '../../src/laboratory/types'
 import {
   measure,
   initial,
-  parseCoordinate,
+  limits,
   angleText,
   relation,
 } from '../../src/laboratory/experiments/vectors/mathematics'
-import { world, arc } from '../../src/laboratory/experiments/vectors/geometry'
+import { world, parseCoordinate } from '../../src/laboratory/core/coordinates'
+import { arc } from '../../src/laboratory/experiments/vectors/geometry'
 import { questions } from '../../src/laboratory/experiments/vectors/scenario'
 
 it('Смена z у v даёт острый, прямой и тупой угол', () => {
@@ -70,8 +71,9 @@ it('Дуга в пространстве соединяет лучи и сохр
 })
 
 it('Поля принимают целые координаты обоих знаков в пределах шкалы', () => {
-  expect(['−5', '-1', '0', '+5'].map(parseCoordinate)).toEqual([-5, -1, 0, 5])
-  for (const n of ['-', '6', '3.5', '', '1e1', '-6']) expect(parseCoordinate(n)).toBeNull()
+  expect(['−5', '-1', '0', '+5'].map((n) => parseCoordinate(n, limits.max))).toEqual([-5, -1, 0, 5])
+  for (const n of ['-', '6', '3.5', '', '1e1', '-6'])
+    expect(parseCoordinate(n, limits.max)).toBeNull()
   for (const x of [NaN, Infinity, -6, 6, 1.5])
     expect(() => measure({ u: [x, 0, 0], v: initial.v })).toThrow(RangeError)
 })

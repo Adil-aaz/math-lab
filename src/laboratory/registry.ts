@@ -2,11 +2,13 @@ import type { ComponentType } from 'react'
 import { VolumeLab } from './experiments/volume/VolumeLab'
 import { CuboidLab } from './experiments/cuboid/CuboidLab'
 import { VectorLab } from './experiments/vectors/VectorLab'
+import { TransformLab } from './experiments/transform/TransformLab'
 
 export type Experiment = { title: string; component: ComponentType<{ practice: string }> }
 
 const experiments = new Map<string, Experiment>([
   ['dot3', { title: 'Длина и угол между векторами', component: VectorLab }],
+  ['move3', { title: 'Симметрия и перенос в пространстве', component: TransformLab }],
   ['volume', { title: 'Площади и объёмы', component: VolumeLab }],
   ['diagonal', { title: 'Диагональ параллелепипеда', component: CuboidLab }],
 ])

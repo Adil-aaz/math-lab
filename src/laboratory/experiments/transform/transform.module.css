@@ -1,0 +1,72 @@
+.kinds {
+  margin: 14px auto 0;
+  max-width: calc(100% - 20px);
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.planes {
+  display: flex;
+  gap: 6px 12px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+  padding: 8px 10px;
+  font-size: 0.86rem;
+  font-weight: 550;
+}
+.planes > div {
+  margin: 0;
+}
+.station output span {
+  min-width: 0;
+  padding: 0 6px;
+}
+.station output b {
+  font-size: clamp(0.9rem, 1.1vw, 1.12rem);
+}
+p.intermediate {
+  margin-top: 10px;
+  background: var(--subtle);
+  padding: 10px;
+  font: 500 0.89rem var(--mono);
+  color: #744198;
+}
+.intermediate b {
+  display: block;
+  margin-top: 5px;
+}
+@media (max-width: 760px) {
+  .station {
+    --scene-height: clamp(200px, 28svh, 285px);
+  }
+  .kinds {
+    margin-top: 8px;
+  }
+  .kinds button {
+    padding-inline: 6px;
+    font-size: 0.78rem;
+  }
+  .station output b {
+    font-size: 0.84rem;
+  }
+  .station output small {
+    font-size: 0.76rem;
+  }
+  .planes {
+    padding-block: 5px;
+  }
+}
+@media (max-width: 370px) {
+  .kinds button {
+    padding-inline: 4px;
+    font-size: 0.71rem;
+  }
+  .station {
+    --scene-height: 185px;
+  }
+  .station output b {
+    font-size: 0.75rem;
+  }
+}

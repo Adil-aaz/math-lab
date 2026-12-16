@@ -6,8 +6,8 @@ import { ViewControls, ZoomControls } from './ViewControls'
 import type { View } from '../types'
 import s from '../laboratory.module.css'
 
-const failed = 'Не удалось запустить 3D. На схеме можно менять размеры и проверять вычисления.'
-const lost = 'Связь с 3D прервалась. Продолжайте на схеме с теми же размерами.'
+const failed = 'Не удалось запустить 3D. На схеме можно менять параметры и проверять вычисления.'
+const lost = 'Связь с 3D прервалась. Продолжайте на схеме с теми же параметрами.'
 
 type SceneProps = Omit<CameraProps, 'extent'> & { onFailure: () => void }
 type Props = {

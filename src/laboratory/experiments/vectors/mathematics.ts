@@ -1,15 +1,10 @@
+import { coordinateLimits } from '../../core/coordinates'
 import type { Point } from '../../types'
 import { format } from '../../length'
 
 export type Pair = { u: Point; v: Point }
-export const limits = { min: -5, max: 5, step: 1 }
+export const limits = coordinateLimits(5)
 export const initial: Pair = { u: [-3, 0, 3], v: [0, 3, 3] }
-export function parseCoordinate(text: string) {
-  const input = text.trim().replace('−', '-')
-  if (!/^[+-]?[0-5]$/.test(input)) return null
-  return Number(input) || 0
-}
-
 function squared([x, y, z]: Point) {
   return x * x + y * y + z * z
 }
@@ -28,7 +23,7 @@ export function measure({ u, v }: Pair) {
   return { u, v, u2, v2, dot, cosine, angle, collinear }
 }
 export type Measures = ReturnType<typeof measure>
-export const coordinates = (point: Point) => '(' + point.join('; ') + ')'
+
 export function relation(m: Measures) {
   if (m.angle === null) return 'Угол не определён'
   if (m.collinear) return m.dot > 0 ? 'Сонаправлены' : 'Противоположно направлены'

@@ -2,19 +2,10 @@ import { lazy, useMemo, useRef, useState } from 'react'
 import { RotateCcw } from 'lucide-react'
 import { ScenePanel } from '../../components/ScenePanel'
 import { SelfCheck } from '../../components/SelfCheck'
-import { ParameterControl } from '../../components/ParameterControl'
+import { Coordinates } from '../../components/Coordinates'
 import type { CameraControl, Point } from '../../types'
-import { format } from '../../length'
-import {
-  initial,
-  measure,
-  coordinates,
-  angleText,
-  relation,
-  limits,
-  parseCoordinate,
-  type Pair,
-} from './mathematics'
+import { coordinates } from '../../core/coordinates'
+import { initial, measure, angleText, relation, limits, type Pair } from './mathematics'
 import { questions } from './scenario'
 import { VectorSvg } from './VectorSvg'
 import { FormulaPanel } from './FormulaPanel'
@@ -70,10 +61,7 @@ export function VectorLab({ practice }: { practice: string }) {
             </output>
           </ScenePanel>
         </div>
-        <section
-          className={'panel ' + s.controls + ' ' + styles.controls}
-          aria-label="Координаты векторов"
-        >
+        <section className={'panel ' + s.controls} aria-label="Координаты векторов">
           <div className="spread">
             <h2>Координаты</h2>
             <button className="text-link" onClick={() => apply(initial)}>
@@ -83,21 +71,15 @@ export function VectorLab({ practice }: { practice: string }) {
           </div>
           <p>Целые числа от −5 до 5</p>
           {(['u', 'v'] as const).map((name) => (
-            <div key={name} className={name === 'u' ? styles.first : styles.second}>
-              <h3>Вектор {name}</h3>
-              {['x', 'y', 'z'].map((axis, i) => (
-                <ParameterControl
-                  key={axis}
-                  label={name}
-                  symbol={axis}
-                  value={pair[name][i]!}
-                  limits={limits}
-                  format={format}
-                  parse={parseCoordinate}
-                  onChange={(n) => update(name, i, n)}
-                />
-              ))}
-            </div>
+            <Coordinates
+              key={name}
+              name={name}
+              title={'Вектор ' + name}
+              point={pair[name]}
+              secondary={name === 'v'}
+              limits={limits}
+              onChange={(i, n) => update(name, i, n)}
+            />
           ))}
           <div className={styles.examples}>
             <h3>Координата z вектора v</h3>
