@@ -1,4 +1,6 @@
-import { lessonPath } from '../course/bank'
+import { lessonPath, lessons, skillPath } from '../course/bank'
+import { SectionSvg } from '../laboratory/experiments/axial/SectionSvg'
+import { initial, measure } from '../laboratory/experiments/axial/mathematics'
 import { useProgress } from '../progress/useProgress'
 import { buildRoute } from '../diagnostics/route'
 import { routePath } from '../diagnostics/bank'
@@ -10,6 +12,7 @@ import {
   ArrowRight,
   BookOpen,
   ChartNoAxesColumn,
+  ClipboardList,
   ChevronLeft,
   ChevronRight,
   FileText,
@@ -193,6 +196,116 @@ function TopicRows({
     </ol>
   )
 }
+const normalize = (text: string) => text.toLowerCase().replaceAll('ё', 'е').trim()
+
+const lessonLinks = lessons.flatMap(({ topic, skills }) => {
+  const links = skills.map((skill) => ({
+    topic,
+    name: skill.name,
+    terms: normalize(skill.theory),
+    path: skillPath(topic.id, skill),
+  }))
+  if (topic.id === 'algebraic') {
+    links.unshift({
+      topic,
+      name: 'Квадратные уравнения',
+      terms: 'дискриминант парабола виет',
+      path: '/lesson/quadratics',
+    })
+  }
+  return links
+})
+
+function Start({ edition }: { edition: Edition }) {
+  const first = lessonLinks.find((item) => item.path === '/lesson/course/solid-figures/section')!
+  return (
+    <>
+      <div className={s.center}>
+        <header className={s.head}>
+          <div>
+            <h1>Подготовка к ЕНТ</h1>
+            <p>
+              {edition.subject} · {edition.id}
+            </p>
+          </div>
+        </header>
+        <article className={'panel ' + s.start}>
+          <div className={s.intro}>
+            <div>
+              <div className="eyebrow">Первый урок · Тема {numberLabel(first.topic.number)}</div>
+              <h2>{first.name}</h2>
+              <p>
+                Начните с основ, сравните конус и цилиндр на модели и разберите четыре задачи по
+                шагам.
+              </p>
+            </div>
+            <SectionSvg m={measure(initial)} focus="cut" />
+          </div>
+          <div className={s.actions}>
+            <Link className="primary" to={first.path}>
+              Начать урок <ArrowRight size={17} />
+            </Link>
+            <Link className="secondary" to={mapPath(edition)}>
+              <MapIcon size={17} />
+              Выбрать тему
+            </Link>
+          </div>
+        </article>
+        <nav className={'panel ' + s.shortcuts} aria-label="Другие способы начать">
+          <Link to="/lesson/quadratics">
+            <BookOpen size={20} />
+            <span>
+              <strong>Квадратные уравнения · 05</strong>
+              <small>Начните с трёх входных вопросов</small>
+            </span>
+            <ChevronRight size={18} />
+          </Link>
+          <Link to="/diagnostics">
+            <ClipboardList size={20} />
+            <span>
+              <strong>Подобрать темы для подготовки</strong>
+              <small>Пройдите предварительную диагностику из 18 заданий</small>
+            </span>
+            <ChevronRight size={18} />
+          </Link>
+        </nav>
+      </div>
+      <ExamDetails edition={edition} />
+    </>
+  )
+}
+
+function LessonLinks({
+  items,
+  query,
+  search = false,
+}: {
+  items: typeof lessonLinks
+  query: string
+  search?: boolean
+}) {
+  if (!items.length) return null
+  return (
+    <nav className={s.lessons} aria-label={search ? 'Найденные уроки' : 'Уроки темы'}>
+      <h2>{search ? 'Найденные уроки' : 'Выберите урок'}</h2>
+      {items.map((item) => (
+        <Link key={item.path} to={item.path} state={{ lessonQuery: query, lessonSearch: search }}>
+          <BookOpen size={17} />
+          <span>
+            {item.name}
+            {search && (
+              <small>
+                Тема {numberLabel(item.topic.number)} · {item.topic.title}
+              </small>
+            )}
+          </span>
+          <ChevronRight size={17} />
+        </Link>
+      ))}
+    </nav>
+  )
+}
+
 function Overview({ edition, section }: { edition: Edition; section: Section }) {
   const i = edition.sections.indexOf(section)
   const sections = edition.sections
@@ -207,11 +320,6 @@ function Overview({ edition, section }: { edition: Edition; section: Section }) 
             </p>
           </div>
           <div className="row">
-            {edition.id === '2026' && (
-              <Link to="/lesson/quadratics" className="secondary">
-                Квадратные уравнения · 05
-              </Link>
-            )}
             <Link to={mapPath(edition)} className="primary">
               <MapIcon size={17} />
               Карта программы
@@ -308,30 +416,29 @@ function TopicView({
           <div className={s.description}>
             {sameTitle && <div className="eyebrow">Тема программы</div>}
             <h1>{topic.title}</h1>
-            {!sameTitle && (
-              <>
-                <h2 className="eyebrow">В программе</h2>
-                <p>{topic.scope}</p>
-              </>
-            )}
           </div>
-          {topic.id === 'algebraic' && edition.id === '2026' && (
-            <div className={s.lesson}>
-              <Link to="/lesson/quadratics" className="primary">
-                Квадратные уравнения <ArrowRight size={17} />
-              </Link>
-            </div>
-          )}
           {edition.id === '2026' && (
             <div className={s.lesson}>
+              <LessonLinks
+                items={lessonLinks.filter((item) => item.topic.id === topic.id)}
+                query={q ?? ''}
+              />
               <div className="row">
-                <Link className="primary" to={lessonPath(topic.id)}>
-                  Занятия по теме <ArrowRight size={16} />
+                <Link className={s.plan} to={lessonPath(topic.id)} state={{ lessonQuery: q }}>
+                  <ListTree size={16} />
+                  <span>Занятия по теме</span>
+                  <small>План и результаты</small>
                 </Link>
                 <Link className="text-link" to={'/diagnostics/topic/' + topic.id}>
                   Проверить навыки темы <ArrowRight size={16} />
                 </Link>
               </div>
+            </div>
+          )}
+          {!sameTitle && (
+            <div className={s.scope}>
+              <h2 className="eyebrow">В программе</h2>
+              <p>{topic.scope}</p>
             </div>
           )}
           <figure className={s.formula}>
@@ -411,7 +518,20 @@ function ProgramMap({ edition }: { edition: Edition }) {
   const [params, setParams] = useSearchParams()
   const query = params.get('q') ?? ''
   const matches = searchProgram(edition, query)
+  const words = normalize(query).split(/\s+/)
+  const found =
+    edition.id === '2026' && /[а-яёa-z]{2}/i.test(query)
+      ? lessonLinks.filter((item) => {
+          const title = normalize(item.name)
+          return words.every(
+            (word) => title.includes(word) || (word.length >= 3 && item.terms.includes(word)),
+          )
+        })
+      : []
   const total = matches.reduce((n, item) => n + item.topics.length, 0)
+  const counts = []
+  if (found.length) counts.push('Найдено уроков — ' + found.length)
+  if (total) counts.push('Найдено тем — ' + total)
   function change(search: string) {
     setParams(search ? { q: search } : {}, { replace: true })
   }
@@ -433,7 +553,7 @@ function ProgramMap({ edition }: { edition: Edition }) {
           <Search size={18} />
           <input
             aria-label="Поиск по программе"
-            placeholder="Название, термин или номер темы"
+            placeholder="Урок, термин или номер темы"
             type="search"
             value={query}
             onChange={(e) => change(e.target.value)}
@@ -445,12 +565,17 @@ function ProgramMap({ edition }: { edition: Edition }) {
           )}
         </div>
         <div className={s.results} role="status">
-          {total
-            ? 'Найдено тем — ' + total
+          {counts.length
+            ? counts.join(' · ')
             : 'Темы не найдены. Измените запрос или укажите номер от 1 до ' +
               catalog(edition).length +
               '.'}
         </div>
+        {found.length > 0 && (
+          <div className={'panel ' + s.found}>
+            <LessonLinks items={found} query={query} search />
+          </div>
+        )}
         {matches.length > 0 && (
           <div className={'panel ' + s.map}>
             {matches.map((item) => (
@@ -476,10 +601,12 @@ function ProgramMap({ edition }: { edition: Edition }) {
             Поиск по темам
           </h2>
           <p>
-            Введите номер темы от 1 до {catalog(edition).length} или математический термин на
+            Введите название урока, номер темы от 1 до {catalog(edition).length} или термин на
             русском или казахском языке.
           </p>
-          <p>Выберите название раздела для обзора или строку темы для просмотра её содержания.</p>
+          <p>
+            Выберите тему, чтобы увидеть её уроки. Найденный по названию урок можно открыть сразу.
+          </p>
         </section>
       </aside>
     </>
@@ -493,11 +620,7 @@ export function Program() {
     edition && topicId ? catalog(edition).find((t) => t.topic.id === topicId) : undefined
   const section =
     entry?.section ??
-    (sectionId
-      ? edition?.sections.find((item) => item.id === sectionId)
-      : !revision
-        ? edition?.sections[0]
-        : undefined)
+    (sectionId ? edition?.sections.find((item) => item.id === sectionId) : undefined)
   if (!edition || (topicId && !entry) || (sectionId && !section)) {
     return (
       <div className="fallback">
@@ -511,7 +634,9 @@ export function Program() {
   return (
     <div className={s.shell}>
       <Rail edition={edition} section={section} />
-      {entry ? (
+      {!revision ? (
+        <Start edition={edition} />
+      ) : entry ? (
         <TopicView edition={edition} {...entry} />
       ) : section ? (
         <Overview edition={edition} section={section} />

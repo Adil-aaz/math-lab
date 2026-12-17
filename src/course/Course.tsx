@@ -26,6 +26,7 @@ import {
 import type { Skill } from './model'
 import { useTime } from './useTime'
 import { Lab } from './Lab'
+import { LessonBack } from '../program/LessonBack'
 import { checkAnswer } from '../laboratory/experiments/axial/lesson'
 import { Laboratory } from '../laboratory/Laboratory'
 import { experimentFor } from '../laboratory/registry'
@@ -39,10 +40,10 @@ function Menu({ unit }: { unit: Unit }) {
       <h1>{unit.topic.title}</h1>
       <article className="panel">
         <header className={p.bar}>
-          <h2>Выберите навык</h2>
+          <h2>Выберите занятие</h2>
           <p>
-            Начните с короткой проверки или откройте объяснение. У каждого навыка свои задания и
-            срок повторения.
+            Нажмите «К занятию», чтобы открыть объяснение и примеры. Входной вопрос можно решить
+            отдельно.
           </p>
         </header>
         {unit.topic.id === 'algebraic' && (
@@ -140,7 +141,7 @@ function Plan({ skill, open, due }: { skill: Skill; open: boolean; due?: number 
         <p>Под каждым уровнем показана первая попытка. Повторы сохранены в журнале.</p>
       </header>
       <Link className={s.item} to={exercisePath(entry)}>
-        <strong>Входная проверка</strong>
+        <strong>Входной вопрос</strong>
         <span>{status(ent.attempts.find((a) => a.task === entry.id))} →</span>
       </Link>
       {(['train', 'control', 'review'] as const).map((stage) => (
@@ -388,12 +389,7 @@ function LessonBody({ skill, q }: { skill: Skill; q?: Exercise }) {
   if (q && (q.stage !== 'review' || open)) return <Work key={q.id} q={q} />
   return (
     <>
-      <div className="spread">
-        <h1>{skill.name}</h1>
-        <Link className="text-link" to={exercisePath(exercise(skill, 'entry'))}>
-          Входной вопрос <ArrowRight size={15} />
-        </Link>
-      </div>
+      <h1>{skill.name}</h1>
       {q ? (
         <div className="panel pad">
           <h2>Повторение пока закрыто</h2>
@@ -403,6 +399,7 @@ function LessonBody({ skill, q }: { skill: Skill; q?: Exercise }) {
         </div>
       ) : (
         <>
+          <Theory skill={skill} />
           <div className="row">
             <Link className="primary" to={exercisePath(exercise(skill, 'train'))}>
               Тренировка · A <ArrowRight size={16} />
@@ -411,7 +408,6 @@ function LessonBody({ skill, q }: { skill: Skill; q?: Exercise }) {
               Самостоятельная работа
             </Link>
           </div>
-          <Theory skill={skill} />
         </>
       )}
       <Plan skill={skill} open={open} due={due} />
@@ -435,7 +431,6 @@ export function Course() {
     )
   const { topic } = unit
   const root = lessonPath(topic.id)
-  const back = skill ? (q ? skillPath(topic.id, skill) : root) : '/program/2026/topic/' + topic.id
   return (
     <div className={p.shell}>
       <aside className={p.rail}>
@@ -465,10 +460,13 @@ export function Course() {
       </aside>
       <div className={p.center + ' ' + s.course}>
         <div className="spread">
-          <Link className="text-link" to={back}>
-            <ArrowLeft size={16} />
-            {q ? 'К занятию' : skill ? 'Все занятия' : 'К теме'}
-          </Link>
+          {q && skill ? (
+            <Link className="text-link" to={skillPath(topic.id, skill)}>
+              <ArrowLeft size={16} />К занятию
+            </Link>
+          ) : (
+            <LessonBack topic={topic.id} number={topic.number} />
+          )}
           <Link className="text-link" to="/diagnostics/route">
             Мой маршрут <ArrowRight size={16} />
           </Link>

@@ -687,3 +687,134 @@
 .lesson {
   padding: 0 clamp(16px, 4.5cqw, 52px) 24px;
 }
+
+.start,
+.shortcuts,
+.found,
+.scope {
+  overflow-wrap: anywhere;
+}
+.intro {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  align-items: center;
+  gap: 16px;
+  padding: var(--pad);
+  background: radial-gradient(circle, #d8e2f0 0.84px, transparent 1px) center/16px 16px;
+}
+.intro h2 {
+  margin-block: 12px;
+  font-size: clamp(1.5rem, 2.2vw, 2.25rem);
+}
+.intro p,
+.scope p {
+  color: var(--secondary);
+  font-size: 0.96rem;
+}
+.intro svg {
+  width: 100%;
+  max-height: 260px;
+}
+.actions {
+  padding: 16px var(--pad);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.actions,
+.shortcuts a + a,
+.lessons a {
+  border-top: 1px solid var(--line);
+}
+.shortcuts a,
+.lessons a {
+  display: grid;
+  align-items: center;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 12px;
+  padding: 16px var(--pad);
+  font-size: 0.96rem;
+  font-weight: 540;
+}
+.shortcuts svg,
+.lessons svg {
+  color: var(--accent);
+}
+.shortcuts a:hover,
+.lessons a:hover {
+  background: var(--tint);
+  color: var(--active);
+}
+.shortcuts small,
+.lessons small {
+  display: block;
+  color: var(--secondary);
+  margin-top: 3px;
+  font-size: 0.85rem;
+  font-weight: 430;
+}
+.lessons h2 {
+  font-size: 1rem;
+  margin-bottom: 12px;
+}
+.lessons a {
+  padding: 13px 4px;
+}
+.lesson .lessons {
+  margin-bottom: 18px;
+  border-bottom: 1px solid var(--line);
+}
+.found {
+  padding: 16px var(--pad) 4px;
+}
+.scope {
+  padding: 0 clamp(16px, 4.5cqw, 52px) 20px;
+}
+.scope h2 {
+  margin-bottom: 8px;
+}
+@media (max-width: 850px) {
+  .rail:has(+ .center .start) {
+    display: none;
+  }
+}
+@media (max-width: 600px) {
+  .intro {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .intro svg {
+    max-height: 145px;
+  }
+  .intro h2 {
+    margin-block: 6px;
+  }
+  .actions {
+    gap: 8px;
+    padding-block: 12px;
+  }
+  .actions a {
+    flex: 1 1 auto;
+  }
+  .shortcuts a {
+    padding-block: 13px;
+  }
+}
+.plan {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 9px;
+  align-items: center;
+  color: var(--accent);
+  font-size: 0.9rem;
+  font-weight: 550;
+  margin-right: auto;
+}
+.plan small {
+  color: var(--secondary);
+  font-weight: 450;
+  grid-column: 2;
+}
+.plan:hover span {
+  text-decoration: underline;
+}
