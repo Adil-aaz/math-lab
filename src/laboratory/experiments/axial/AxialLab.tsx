@@ -32,6 +32,8 @@ export function AxialLab({ practice }: { practice: string }) {
   const [params] = useSearchParams()
   const [settings, set] = useState<Settings>({
     ...initial,
+    r: parseSize(params.get('r') ?? '', lengths) ?? initial.r,
+    h: parseSize(params.get('h') ?? '', lengths) ?? initial.h,
     solid: params.get('solid') === 'cylinder' ? 'cylinder' : 'cone',
   })
   const [focus, highlight] = useState<Focus | undefined>(

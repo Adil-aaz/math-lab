@@ -3,22 +3,42 @@ import { Link } from 'react-router'
 import { ArrowRight, Box } from 'lucide-react'
 import { basics, methods, concepts, explain, examples, type Check } from './lesson'
 import { initial, measure, type Settings } from './mathematics'
+import { Foundation } from './Foundation'
+import { AreaExplore } from './AreaExplore'
+import { Practice } from './Practice'
 import { SectionSvg } from './SectionSvg'
 import s from './lesson.module.css'
 
-function Checkpoint({ items, finish, next }: { items: Check[]; finish: string; next: () => void }) {
+function Checkpoint({
+  items,
+  finish,
+  next,
+  active,
+}: {
+  active: boolean
+  items: Check[]
+  finish: string
+  next: () => void
+}) {
   const [index, setIndex] = useState(0)
   const [answers, setAnswers] = useState<Record<number, number>>({})
+  const top = useRef<HTMLDivElement>(null)
+  function question(n: number) {
+    setIndex(n)
+    top.current?.scrollIntoView({ block: 'start' })
+  }
+  if (!active) return null
   const q = items[index]!
   const choice = answers[index]
   return (
-    <div className={s.block}>
+    <div className={s.block} ref={top}>
       <div className="spread">
         <strong>
           Вопрос {index + 1} из {items.length}
         </strong>
         <small className="muted">Без записи в журнал</small>
       </div>
+      {q.idea && <Foundation idea={q.idea} />}
       <p>{q.prompt}</p>
       <div className={s.options} role="group" aria-label="Варианты ответа">
         {q.choices.map(([label], i) => (
@@ -51,13 +71,13 @@ function Checkpoint({ items, finish, next }: { items: Check[]; finish: string; n
         )}
       </div>
       <div className="spread">
-        <button className="text-link" disabled={index === 0} onClick={() => setIndex(index - 1)}>
+        <button className="text-link" disabled={index === 0} onClick={() => question(index - 1)}>
           Назад
         </button>
         <button
           className="primary"
           disabled={choice !== q.correct}
-          onClick={() => (index + 1 === items.length ? next() : setIndex(index + 1))}
+          onClick={() => (index + 1 === items.length ? next() : question(index + 1))}
         >
           {index + 1 === items.length ? finish : 'Дальше'} <ArrowRight size={16} />
         </button>
@@ -66,11 +86,12 @@ function Checkpoint({ items, finish, next }: { items: Check[]; finish: string; n
   )
 }
 
-const parts = ['Основы', 'На модели', 'Примеры', 'Выбор метода', 'Самостоятельно']
+const parts = ['Основы', 'На модели', 'Примеры', 'Выбор метода', 'Практика']
 
 export function AxialLesson() {
   const [part, select] = useState(0)
   const [solid, choose] = useState<Settings['solid']>('cone')
+  const [sizes, resize] = useState({ r: initial.r, h: initial.h })
   const [step, show] = useState(0)
   const [example, pick] = useState(0)
   const [shown, reveal] = useState(0)
@@ -78,6 +99,11 @@ export function AxialLesson() {
   const focus = concepts[step]![0]
   const m = measure({ ...initial, solid })
   const problem = examples[example]!
+  const lab = new URLSearchParams({ solid, part: focus })
+  if (focus === 'area') {
+    lab.set('r', String(sizes.r))
+    lab.set('h', String(sizes.h))
+  }
   const compare = (i: number) =>
     ['body', 'slant', 'cut', 'triangle', 'area'].includes(concepts[i]![0])
   function move(direction: 1 | -1) {
@@ -90,6 +116,18 @@ export function AxialLesson() {
     show(next)
     choose(direction === -1 && compare(next) ? 'cylinder' : 'cone')
   }
+  function review(index: number) {
+    if (index === 3) {
+      show(concepts.findIndex(([id]) => id === 'area'))
+      choose('cone')
+      go(1)
+    } else {
+      // Соответствующие разобранные примеры про цилиндр, образующую и высоту.
+      pick([3, 1, 2][index]!)
+      reveal(0)
+      go(2)
+    }
+  }
   function go(i: number) {
     select(i)
     head.current?.scrollIntoView({ block: 'start' })
@@ -98,10 +136,7 @@ export function AxialLesson() {
     <section ref={head} className={s.lesson} aria-label="Урок о сечениях">
       <div className="spread">
         <h2>От формы к решению</h2>
-        <Link
-          className="secondary"
-          to={part === 1 ? 'lab?solid=' + solid + '&part=' + focus : 'lab'}
-        >
+        <Link className="secondary" to={part === 1 ? 'lab?' + lab : 'lab'}>
           <Box size={17} />
           Открыть 3D-лабораторию
         </Link>
@@ -115,10 +150,10 @@ export function AxialLesson() {
       </div>
       <div hidden={part !== 0}>
         <p>
-          Какую фигуру увидим, если разрезать вафельный рожок или банку точно через середину вдоль
-          оси? Сначала вспомним, как измерять длины и площади.
+          Как выглядит разрез банки или рожка сверху донизу через центр? Научимся находить площадь
+          такого среза и длину наклонной стороны конуса. Начнём с шести коротких вопросов.
         </p>
-        <Checkpoint items={basics} finish="К фигурам" next={() => go(1)} />
+        <Checkpoint active={part === 0} items={basics} finish="К фигурам" next={() => go(1)} />
       </div>
       {part === 1 && (
         <>
@@ -138,11 +173,21 @@ export function AxialLesson() {
                 Цилиндр
               </button>
             </div>
-            <SectionSvg m={m} focus={focus} />
-            <figcaption aria-live="polite">
-              <b>{concepts[step]![1]}. </b>
-              {explain(focus, m.cone)}
-            </figcaption>
+            {focus === 'area' ? (
+              <AreaExplore solid={solid} sizes={sizes} change={resize} />
+            ) : (
+              <>
+                <SectionSvg m={m} focus={focus} />
+                <figcaption aria-live="polite">
+                  <b>{concepts[step]![1]}. </b>
+                  {focus === 'diameter' && 'Два отрезка по 3 см дают 6 см. '}
+                  {focus === 'triangle' &&
+                    m.cone &&
+                    'Катеты равны 3 и 4 см. Получаем 3² + 4² = 9 + 16 = 25. Наклонная сторона равна √25 = 5 см. '}
+                  {explain(focus, m.cone)}
+                </figcaption>
+              </>
+            )}
           </figure>
           <div className="spread">
             <button className="text-link" onClick={() => move(-1)}>
@@ -243,17 +288,21 @@ export function AxialLesson() {
           Сначала определите, что ищете. Затем выберите способ решения. Объяснение появится после
           ответа.
         </p>
-        <Checkpoint items={methods} finish="К задачам" next={() => go(4)} />
+        <Checkpoint active={part === 3} items={methods} finish="К задачам" next={() => go(4)} />
+      </div>
+      <div hidden={part !== 4}>
+        <Practice review={review} />
       </div>
       {part === 4 && (
         <>
+          <h3>Самостоятельная работа</h3>
           <p>
-            Теперь решите три задачи без подсказок. Выберите уровень. Ответ и разбор появятся после
-            проверки. В журнале сохранятся первая попытка и повторы.
+            Три задачи без подсказок. A — площадь среза цилиндра, B — длина образующей, C — площадь
+            среза конуса. Здесь первая попытка и повторы попадут в журнал.
           </p>
           <div className="row">
             {['A', 'B', 'C'].map((level) => (
-              <Link className="primary" key={level} to={'control-' + level}>
+              <Link className="secondary" key={level} to={'control-' + level}>
                 Задача {level}
               </Link>
             ))}

@@ -8,10 +8,12 @@ export function SectionSvg({
   m,
   focus,
   symbols,
+  compareArea = false,
 }: {
   m: Measures
   focus?: Focus
   symbols?: boolean
+  compareArea?: boolean
 }) {
   const { strokes, outline, labels: full, base, top, right } = section(m, 0, focus)
   const labels = symbols
@@ -30,10 +32,21 @@ export function SectionSvg({
     460,
     330,
   )
+  // Для плоского среза подпись не помещается на короткой высоте.
+  // Выносим её над фигурой, не меняя масштаб и пропорции.
+  const heightLabel = labels.findIndex((item) => item.kind === 'h')
+  const callout = focus === 'area' && heightLabel >= 0 && !positions[heightLabel]
+  if (callout) positions[heightLabel] = { x: upper.x - 65, y: upper.y - 26 }
   return (
     <svg
       role="img"
-      aria-label={m.cone ? 'Осевое сечение конуса' : 'Осевое сечение цилиндра'}
+      aria-label={
+        compareArea
+          ? 'Сравнение осевых сечений ' + (m.cone ? 'конуса и цилиндра' : 'цилиндра и конуса')
+          : m.cone
+            ? 'Осевое сечение конуса'
+            : 'Осевое сечение цилиндра'
+      }
       viewBox="0 0 460 330"
     >
       {round &&
@@ -71,6 +84,14 @@ export function SectionSvg({
         fill={round && focus !== 'cut' ? '#b2cff4' : '#81d6c6'}
         fillOpacity={shape ? 0.24 : 0.42}
       />
+      {compareArea && focus === 'area' && (
+        <g stroke="#915724" strokeWidth={1.8} fill="#ffdfae">
+          {[-1, 1].map((sign) => {
+            const x = 230 + sign * k * m.r
+            return <path key={sign} d={`M230 ${upper.y} H${x} V${lower.y} Z`} />
+          })}
+        </g>
+      )}
       {focus === 'triangle' && m.cone && (
         <polygon
           points={[base, right, top].map((p) => project(p).x + ',' + project(p).y).join(' ')}
@@ -108,6 +129,14 @@ export function SectionSvg({
             Ось
           </text>
         </>
+      )}
+      {callout && (
+        <path
+          d={`M${upper.x} ${(upper.y + lower.y) / 2} l-31 ${-26 - (lower.y - upper.y) / 2} h-8`}
+          fill="none"
+          stroke={labels[heightLabel]!.color}
+          strokeWidth={1.5}
+        />
       )}
       {labels.map(
         ({ text, color }, i) =>
