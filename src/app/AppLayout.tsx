@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react'
 import { Link, Outlet, useLocation } from 'react-router'
 import {
   Menu,
+  Box,
   Timer,
   BookOpen,
   ClipboardList,
@@ -20,6 +21,7 @@ const primary = [
   { to: '/', label: 'Подготовка к ЕНТ', short: 'Главная', icon: FlaskConical },
   { to: '/program', label: 'Программа и темы', short: 'Темы', icon: Layers3 },
   { to: '/practice', label: 'Практика', icon: PenLine },
+  { to: '/world', label: '3D-комната', short: '3D', icon: Box },
   { to: '/tools', label: 'Ещё', icon: Menu },
 ]
 const secondary = [
@@ -80,6 +82,7 @@ export function AppLayout() {
           {primary.map(({ to, label, short, icon: Icon }) => {
             const selected =
               pathname === to ||
+              (to === '/world' && pathname.startsWith('/world/')) ||
               (to === '/practice' && pathname.startsWith('/practice/')) ||
               (to === '/program' &&
                 (pathname.startsWith('/program/') || pathname.startsWith('/lesson/'))) ||

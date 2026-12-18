@@ -1,4 +1,5 @@
-import { Suspense, useState, useCallback, type ReactNode } from 'react'
+import { StationContext } from '../StationContext'
+import { useContext, Suspense, useState, useCallback, type ReactNode } from 'react'
 import { Move3D } from 'lucide-react'
 import { SceneBoundary } from '../core/SceneBoundary'
 import type { CameraProps } from '../core/CameraController'
@@ -28,7 +29,8 @@ export function ScenePanel({
   sceneControls,
   children,
 }: Props) {
-  const [mode, setMode] = useState<'3d' | 'svg'>('3d')
+  const { active, flat } = useContext(StationContext)
+  const [mode, setMode] = useState<'3d' | 'svg'>(flat ? 'svg' : '3d')
   const [message, setMessage] = useState('')
   const [view, setView] = useState<View | null>('oblique')
   const fallback = useCallback((reason: string) => {
@@ -36,13 +38,15 @@ export function ScenePanel({
     setMessage(reason)
   }, [])
   const onFailure = useCallback(() => fallback(lost), [fallback])
-  const three = mode === '3d'
+  const three = mode === '3d' && !flat
   return (
     <>
       <div className={s.toolbar}>
         <div className={s.modes} role="group" aria-label="Отображение">
           <button
             aria-pressed={three}
+            disabled={flat}
+            title={flat ? 'WebGL недоступен' : undefined}
             onClick={() => {
               setMessage('')
               setMode('3d')
@@ -69,7 +73,7 @@ export function ScenePanel({
         </p>
       )}
       <div className={s.stage}>
-        {three ? (
+        {!active ? null : three ? (
           <SceneBoundary onFailure={() => fallback(failed)}>
             <Suspense fallback={<p className={s.loading}>Открываем модель…</p>}>
               {scene({ control, view, onView: setView, onFailure })}

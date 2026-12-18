@@ -1,3 +1,4 @@
+import { World } from '../world/World'
 import { RootLesson } from '../roots/Lesson'
 import { Exam } from '../exam/Exam'
 import { Course } from '../course/Course'
@@ -21,6 +22,7 @@ export function Router() {
       <Route element={<AppLayout />}>
         <Route index element={<Program />} />
         <Route path="lesson/square-root/:step?" element={<RootLesson />} />
+        <Route path="world/:station?" element={<World />} />
         <Route path="tools" element={<ToolsPage />} />
         <Route path="program" element={<Navigate replace to={mapPath(currentEdition)} />} />
         <Route path="program/:revision" element={<Program />} />

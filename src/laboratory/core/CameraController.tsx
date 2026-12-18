@@ -1,4 +1,5 @@
-import { useLayoutEffect, useRef, type RefObject } from 'react'
+import { StationContext } from '../StationContext'
+import { useContext, useLayoutEffect, useRef, type RefObject } from 'react'
 import { useThree } from '@react-three/fiber'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import type { CameraControl, Point, View } from '../types'
@@ -31,7 +32,9 @@ export function CameraController({
     invalidate,
     size: { width, height },
   } = useThree()
+  const { camera: saved } = useContext(StationContext)
   const fit = useRef(1)
+  const currentView = useRef(view)
   const orbit = useRef<OrbitControls | null>(null)
 
   useLayoutEffect(() => {
@@ -101,19 +104,33 @@ export function CameraController({
     )
     canvas.addEventListener('keydown', key)
     controls.addEventListener('change', change)
-    view('oblique')
+    if (saved?.current) {
+      const snapshot = saved.current
+      camera.position.set(...snapshot.position)
+      camera.zoom = snapshot.zoom * fit.current
+      camera.updateProjectionMatrix()
+      controls.update()
+      onView(snapshot.view)
+    } else view('oblique')
     return () => {
+      if (saved)
+        saved.current = {
+          position: camera.position.toArray(),
+          zoom: camera.zoom / fit.current,
+          view: currentView.current,
+        }
       canvas.removeEventListener('keydown', key)
       controls.removeEventListener('change', change)
       controls.dispose()
       orbit.current = null
       control.current = null
     }
-  }, [camera, gl, control, invalidate, onView])
+  }, [camera, gl, control, invalidate, onView, saved])
 
   // При вращении помещаем в кадр описанную сферу. В ортогональных видах
   // учитываем только два видимых измерения (например, высота не влияет на вид сверху).
   useLayoutEffect(() => {
+    currentView.current = view
     const controls = orbit.current!
     const factor = camera.zoom / fit.current
     const diameter = boundingRadius === undefined ? Math.hypot(x, y, z) : 2 * boundingRadius
