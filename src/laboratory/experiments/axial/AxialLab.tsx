@@ -1,3 +1,8 @@
+import { Investigation } from '../../components/Investigation'
+import { Actions, Range } from '../../components/ExperimentTools'
+import { levels, tilts, slice } from './plane'
+import { PlaneDiagram, PlaneFormula } from './PlaneDiagram'
+import { sectionPlan } from './investigation'
 import { lazy, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { concepts, explain } from './lesson'
@@ -33,12 +38,22 @@ export function AxialLab({ practice }: { practice: string }) {
     () => concepts.find(([id]) => id === params.get('part'))?.[0],
   )
   const [diameterInput, chooseDiameter] = useState(false)
+  const [plane, selectPlane] = useState<'axial' | 'cross'>('axial')
+  const [level, setLevel] = useState(50)
+  const [tilt, setTilt] = useState(0)
   const [degrees, rotate] = useState(45)
   const [showBody, show] = useState(true)
   const m = useMemo(() => measure(settings), [settings])
+  const cut = useMemo(
+    () => (plane === 'cross' ? slice(m, level, tilt) : undefined),
+    [m, plane, level, tilt],
+  )
   const control = useRef<CameraControl | null>(null)
   const station = useRef<HTMLDivElement>(null)
-  function apply(next: Settings) {
+  function apply(next: Settings, percent?: number) {
+    selectPlane(percent === undefined ? 'axial' : 'cross')
+    setTilt(0)
+    setLevel(percent ?? 50)
     set(next)
     highlight(undefined)
     chooseDiameter(false)
@@ -86,26 +101,70 @@ export function AxialLab({ practice }: { practice: string }) {
     <>
       <div className={s.grid}>
         <div ref={station} className={'panel ' + s.station + ' ' + t.station}>
+          <Actions
+            label="Положение плоскости"
+            options={{ axial: 'Осевое', cross: 'Поперечное' }}
+            value={plane}
+            change={(p) => {
+              selectPlane(p)
+              show(true)
+              control.current?.view('oblique')
+            }}
+          />
           <ScenePanel
             control={control}
             toolbar={selector}
-            sceneControls={rotation}
-            hints={hints}
-            diagram={<SectionSvg m={m} focus={focus} />}
+            sceneControls={cut ? null : rotation}
+            hints={
+              cut
+                ? {
+                    oblique: 'Плоскость выделена оранжевым, сечение — зелёным.',
+                    top: 'Вид сверху показывает проекцию сечения.',
+                    front: 'Спереди хорошо виден наклон плоскости.',
+                    side: 'Для точной формы сечения выберите схему.',
+                  }
+                : hints
+            }
+            diagram={cut ? <PlaneDiagram cut={cut} m={m} /> : <SectionSvg m={m} focus={focus} />}
             scene={(props) => (
-              <Scene {...props} m={m} focus={focus} degrees={degrees} showBody={showBody} />
+              <Scene
+                {...props}
+                cut={cut}
+                m={m}
+                focus={focus}
+                degrees={degrees}
+                showBody={showBody}
+              />
             )}
           >
-            <output className={s.reading} aria-label="Измерения сечения">
-              <span>
-                <small>Образующая</small>
-                <b className={s.green}>ℓ {value(m.slant)}</b>
-              </span>
-              <span>
-                <small>Площадь сечения</small>
-                <b className={s.blue}>S = {format(m.area)}</b>
-              </span>
-            </output>
+            {cut ? (
+              <output className={s.reading} aria-label="Размеры поперечного сечения">
+                <span>
+                  <small>
+                    {cut.shape} · {cut.slope ? 'полуоси' : 'радиус'}
+                  </small>
+                  <b className={s.green}>
+                    {cut.slope ? format(cut.major) + ' и ' + format(cut.minor) : format(cut.major)}{' '}
+                    см
+                  </b>
+                </span>
+                <span>
+                  <small>Площадь сечения</small>
+                  <b className={s.blue}>S {value(cut.area)} см²</b>
+                </span>
+              </output>
+            ) : (
+              <output className={s.reading} aria-label="Измерения сечения">
+                <span>
+                  <small>Образующая</small>
+                  <b className={s.green}>ℓ {value(m.slant)}</b>
+                </span>
+                <span>
+                  <small>Площадь сечения</small>
+                  <b className={s.blue}>S = {format(m.area)}</b>
+                </span>
+              </output>
+            )}
           </ScenePanel>
         </div>
         <section className={'panel ' + s.controls + ' ' + t.controls} aria-label="Размеры тела">
@@ -152,36 +211,95 @@ export function AxialLab({ practice }: { practice: string }) {
               ? 'Диаметр от 2 до 80 с шагом 1. Высота от 1 до 40 с шагом 0,5.'
               : 'От 1 до 40 с шагом 0,5.'}
           </p>
-          <label className={t.picker}>
-            Выделить на модели
-            <select
-              value={focus ?? ''}
-              onChange={(e) => {
-                highlight(concepts.find(([id]) => id === e.target.value)?.[0])
-                control.current?.view('oblique')
-                rotate(45)
-                show(true)
-              }}
-            >
-              <option value="">Все размеры</option>
-              {concepts.map(([id, title]) => (
-                <option key={id} value={id}>
-                  {title}
-                </option>
-              ))}
-            </select>
-          </label>
-          {focus && <p aria-live="polite">{explain(focus, m.cone)}</p>}
-          <h2>Сравнение сечений</h2>
-          <p>
-            При одинаковых радиусе и высоте треугольник занимает половину площади прямоугольника.
-          </p>
-          <div className={s.formula}>
-            <b className={m.cone ? s.blue : undefined}>Конус · S = {format(m.coneArea)}</b>
-            <b className={!m.cone ? s.blue : undefined}>Цилиндр · S = {format(m.cylinderArea)}</b>
-          </div>
+          {cut ? (
+            <>
+              <h2>Секущая плоскость</h2>
+              <Range
+                label="Высота от основания"
+                {...levels}
+                value={level}
+                change={(n) => {
+                  setLevel(n)
+                  if (!n || n === 100) setTilt(0)
+                }}
+                suffix="%"
+              />
+              <p>
+                z = {format(cut.level)} см из {format(m.h)} см
+              </p>
+              {level > 0 && level < 100 ? (
+                <>
+                  <Range
+                    label="Наклон от предельного"
+                    {...tilts}
+                    value={tilt}
+                    change={setTilt}
+                    suffix="%"
+                  />
+                  <p>
+                    Угол {value(cut.angle)}°. Наклон ограничен, чтобы срез оставался внутри тела.
+                  </p>
+                </>
+              ) : (
+                <p>Сдвиньте плоскость внутрь тела, чтобы менять наклон.</p>
+              )}
+            </>
+          ) : (
+            <>
+              <label className={t.picker}>
+                Выделить на модели
+                <select
+                  value={focus ?? ''}
+                  onChange={(e) => {
+                    highlight(concepts.find(([id]) => id === e.target.value)?.[0])
+                    control.current?.view('oblique')
+                    rotate(45)
+                    show(true)
+                  }}
+                >
+                  <option value="">Все размеры</option>
+                  {concepts.map(([id, title]) => (
+                    <option key={id} value={id}>
+                      {title}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {focus && <p aria-live="polite">{explain(focus, m.cone)}</p>}
+              <h2>Сравнение сечений</h2>
+              <p>
+                При одинаковых радиусе и высоте треугольник занимает половину площади
+                прямоугольника.
+              </p>
+              <div className={s.formula}>
+                <b className={m.cone ? s.blue : undefined}>Конус · S = {format(m.coneArea)}</b>
+                <b className={!m.cone ? s.blue : undefined}>
+                  Цилиндр · S = {format(m.cylinderArea)}
+                </b>
+              </div>
+            </>
+          )}
         </section>
-        <FormulaPanel m={m} diameterInput={diameterInput} />
+        <Investigation
+          plan={sectionPlan(settings, !!cut, level, tilt, apply)}
+          live={
+            <>
+              <b>{cut ? cut.shape : m.cone ? 'Треугольник' : 'Прямоугольник'}</b>
+              <p>
+                {cut
+                  ? 'Высота среза ' + format(cut.level) + ' см'
+                  : 'Ширина ' + format(m.diameter) + ' см, высота ' + format(m.h) + ' см'}
+              </p>
+              <b>S {value(cut ? cut.area : m.area)} см²</b>
+            </>
+          }
+        >
+          {cut ? (
+            <PlaneFormula m={m} cut={cut} />
+          ) : (
+            <FormulaPanel m={m} diameterInput={diameterInput} />
+          )}
+        </Investigation>
       </div>
       <SelfCheck questions={questions} apply={apply} practice={practice} />
     </>

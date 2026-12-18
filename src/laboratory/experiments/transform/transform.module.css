@@ -70,3 +70,17 @@ p.intermediate {
     font-size: 0.75rem;
   }
 }
+.station > label {
+  padding: 8px 14px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px 16px;
+  justify-content: center;
+  margin: 0;
+  background: white;
+}
+.station > label select {
+  width: auto;
+  max-width: 100%;
+}

@@ -1,0 +1,189 @@
+.guide {
+  grid-area: theory;
+  min-width: 0;
+  align-self: stretch;
+  overflow-wrap: anywhere;
+}
+.guide > section,
+.page > section {
+  border: 0;
+  box-shadow: none;
+  display: flex;
+  flex-direction: column;
+}
+.page > section {
+  padding: 0;
+}
+.tabs,
+.foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.tabs {
+  border-bottom: 1px solid var(--line);
+  padding: 0 var(--pad);
+  gap: 16px;
+}
+.tabs button {
+  font-size: 0.87rem;
+  font-weight: 570;
+  color: var(--secondary);
+  padding: 13px 0;
+  border-bottom: 2px solid transparent;
+}
+.guide .tabs button[aria-pressed='true'] {
+  background: white;
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.page,
+.page form,
+.choices {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+}
+.page {
+  padding: var(--pad);
+}
+.page small {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+.page ol {
+  padding-left: 1.4em;
+  font-size: 0.89rem;
+}
+.page li {
+  padding: 4px 0;
+}
+.page li::marker {
+  color: var(--active);
+  font-weight: 600;
+}
+.choices button {
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 10px;
+  font-size: 0.9rem;
+}
+.choices button[aria-pressed='true'] {
+  border-color: var(--accent);
+}
+.note {
+  background: var(--subtle);
+  padding: 12px;
+  border-left: 2px solid var(--accent);
+  font-size: 0.88rem;
+}
+.note b,
+.note p + p {
+  display: block;
+  margin-top: 4px;
+}
+.foot {
+  justify-content: space-between;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.foot button:last-child {
+  margin-left: auto;
+}
+.foot button,
+.page form button {
+  font-size: 0.84rem;
+  padding-inline: 10px;
+}
+.foot button:first-child:not(:only-child) {
+  padding-left: 0;
+}
+.page button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+.page summary {
+  color: var(--active);
+  cursor: pointer;
+  font-weight: 560;
+  font-size: 0.9rem;
+}
+.page details p,
+.page details button {
+  margin-top: 9px;
+}
+.page form label {
+  display: grid;
+  grid-template-columns: 1fr minmax(65px, 32%);
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9rem;
+}
+.page form input,
+.picker select {
+  background: white;
+  border: 1px solid var(--strong);
+  color: var(--text);
+  border-radius: 5px;
+  font: inherit;
+  padding: 8px;
+  min-width: 0;
+}
+.page form input {
+  font: 500 1rem var(--mono);
+}
+section > label.picker {
+  display: grid;
+  gap: 5px;
+  font-weight: 550;
+  font-size: 0.86rem;
+  margin: 8px 0;
+}
+.picker select {
+  width: 100%;
+  cursor: pointer;
+}
+.actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  padding: 8px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+.actions button {
+  font-size: 0.84rem;
+  min-height: 36px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  padding: 6px 12px;
+  font-weight: 550;
+}
+.actions button[aria-pressed='true'] {
+  border-color: var(--accent);
+}
+section > label.range {
+  display: grid;
+  gap: 7px;
+  font-size: 0.86rem;
+  padding-block: 10px;
+}
+.range input {
+  width: 100%;
+  accent-color: var(--accent);
+  cursor: pointer;
+  margin: 0;
+  min-height: 26px;
+}
+@media (max-width: 760px) {
+  div:has(> .guide[data-guided='true']) {
+    grid-template-areas: 'theory' 'scene' 'controls';
+  }
+  .page {
+    gap: 10px;
+  }
+}

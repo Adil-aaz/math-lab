@@ -4,11 +4,12 @@ import { Box } from 'lucide-react'
 import { placeLabels } from '../../core/labels'
 import { colors, coordinates } from '../../core/coordinates'
 import type { Point } from '../../types'
-import { geometry, type Model } from './geometry'
+import type { Drawing } from '../../core/drawing'
+import { geometry } from './geometry'
 import { transform, initial } from './mathematics'
 import s from '../../../course/course.module.css'
 
-export function TransformSvg({ model }: { model: Model }) {
+export function TransformSvg({ model }: { model: Drawing }) {
   const id = useId()
   const { corners, grid, points, axes, negative, arrow, bisected, image, end } = model
   const extent = Math.max(model.radius, ...corners.map((p) => Math.hypot(...p)))
@@ -31,17 +32,30 @@ export function TransformSvg({ model }: { model: Model }) {
         y2={q.y}
         stroke={color}
         strokeWidth={width}
-        markerEnd={tip ? 'url(#' + id + ')' : undefined}
+        markerEnd={tip ? 'url(#' + id + key + ')' : undefined}
       />
     )
   }
   const positions = placeLabels(model.labels, project, 480, 330)
   return (
-    <svg viewBox="0 0 480 330" role="img" aria-label="Схема преобразования точки A">
+    <svg viewBox="0 0 480 330" role="img" aria-label={model.caption}>
       <defs>
-        <marker id={id} markerWidth="7" markerHeight="6" refX="7" refY="3" orient="auto">
-          <path d="M0 0 L7 3 L0 6Z" fill={colors.v} />
-        </marker>
+        {[
+          { name: 'translation', color: colors.v },
+          ...model.lines.map((l, i) => ({ name: 'extra' + i, color: l.color })),
+        ].map(({ name, color }) => (
+          <marker
+            key={name}
+            id={id + name}
+            markerWidth="7"
+            markerHeight="6"
+            refX="7"
+            refY="3"
+            orient="auto"
+          >
+            <path d="M0 0 L7 3 L0 6Z" fill={color} />
+          </marker>
+        ))}
       </defs>
       {model.reflect && (
         <polygon
@@ -59,9 +73,35 @@ export function TransformSvg({ model }: { model: Model }) {
       {axes.map((a, i) => line(negative[i]!, a.from, colors.axis, 1.4, a.text))}
       {bisected && line(...bisected, '#4265b4', 2.8, 'reflection')}
       {arrow && line(image, end, colors.v, 3, 'translation', true)}
+      {model.shapes.map(({ vertices, color }, i) => (
+        <polygon
+          key={'shape' + i}
+          fill={color}
+          opacity={0.22}
+          points={vertices
+            .map((v) => {
+              const p = project(v)
+              return p.x + ',' + p.y
+            })
+            .join(' ')}
+        />
+      ))}
+      {model.lines.map(
+        ({ segment: [a, b], color, thin, arrow }, i) =>
+          Math.hypot(...a.map((v, j) => v - b[j]!)) > 1e-9 &&
+          line(a, b, color, thin ? 1.6 : 3, 'extra' + i, arrow),
+      )}
       {points.map((p) => {
         const pos = project(p.from)
-        return <circle key={p.text} cx={pos.x} cy={pos.y} r={6} fill={p.color} />
+        return (
+          <circle
+            key={p.text}
+            cx={pos.x}
+            cy={pos.y}
+            r={model.lines.length ? 3.5 : 6}
+            fill={p.color}
+          />
+        )
       })}
       {model.labels.map(
         (p, i) =>

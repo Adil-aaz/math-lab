@@ -4,7 +4,20 @@ import { format } from '../../length'
 import type { Measures } from './mathematics'
 
 type Square = [Point, Point, Point, Point]
-type Face = { vertices: Point[]; color: string; opacity: number }
+export const parts = {
+  all: 'Вся фигура',
+  base: 'Нижнее основание',
+  sides: 'Все боковые грани',
+  side1: 'Боковая грань 1',
+  side2: 'Боковая грань 2',
+  side3: 'Боковая грань 3',
+  side4: 'Боковая грань 4',
+  height: 'Высота',
+  cut: 'Сечение',
+  top: 'Верхнее основание',
+}
+export type Part = keyof typeof parts
+type Face = { part: Part; vertices: Point[]; color: string; opacity: number }
 type Edge = { segment: Segment; color: string; width: number }
 const blue = '#275aca',
   green = '#007e69',
@@ -19,7 +32,7 @@ function square(side: number, y: number): Square {
   ]
 }
 
-export function geometry({ a, h, pyramid, cutSide, topHeight }: Measures) {
+export function geometry({ a, h, pyramid, cutSide, topHeight }: Measures, selected: Part = 'all') {
   const base = square(a, -h / 2)
   const top = square(a, h / 2)
   const apex: Point = [0, h / 2, 0]
@@ -36,8 +49,15 @@ export function geometry({ a, h, pyramid, cutSide, topHeight }: Measures) {
     const u = cut[i]!,
       v = cut[j]!
     const end = pyramid ? apex : top[i]!
-    faces.push({ vertices: [point, base[j]!, v, u], color: blue, opacity: i % 2 ? 0.12 : 0.08 })
+    const part = (['side1', 'side2', 'side3', 'side4'] as const)[i]!
     faces.push({
+      part,
+      vertices: [point, base[j]!, v, u],
+      color: blue,
+      opacity: i % 2 ? 0.12 : 0.08,
+    })
+    faces.push({
+      part,
       vertices: pyramid ? [u, v, apex] : [u, v, top[j]!, end],
       color: green,
       opacity: i % 2 ? 0.22 : 0.16,
@@ -45,16 +65,36 @@ export function geometry({ a, h, pyramid, cutSide, topHeight }: Measures) {
     edges.push({ segment: [point, end], color: '#415e86', width: 1 })
   })
   faces.push(
-    { vertices: base, color: blue, opacity: 0.16 },
-    { vertices: cut, color: green, opacity: 0.32 },
+    { part: 'base', vertices: base, color: blue, opacity: 0.16 },
+    { part: 'cut', vertices: cut, color: green, opacity: 0.32 },
   )
   if (!pyramid) {
-    faces.push({ vertices: top, color: green, opacity: 0.08 })
+    faces.push({ part: 'top', vertices: top, color: green, opacity: 0.08 })
     ring(top, '#415e86', 1)
   }
   ring(base, blue, 1.5)
   ring(cut, green, 2.2)
   edges.push({ segment: [foot, apex], color: height, width: 1.4 })
+  if (selected !== 'all') {
+    for (const face of faces) {
+      const side = face.part.startsWith('side')
+      const lit = selected === face.part || (selected === 'sides' && side)
+      face.opacity = lit ? (selected === 'sides' ? 0.31 : 0.62) : 0.045
+      if (lit) face.color = '#008875'
+    }
+    const high = edges[edges.length - 1]!
+    if (selected === 'height') high.width = 4
+    if (selected.startsWith('side') && selected !== 'sides' && pyramid) {
+      const n = Number(selected.at(-1)) - 1
+      const u = base[n]!,
+        v = base[(n + 1) % 4]!
+      edges.push({
+        segment: [[(u[0] + v[0]) / 2, -h / 2, (u[2] + v[2]) / 2], apex],
+        color: height,
+        width: 2.6,
+      })
+    }
+  }
   const labels: Label[] = [
     { from: base[0], to: base[1], text: 'a = ' + format(a), kind: 'a', color: blue },
     {

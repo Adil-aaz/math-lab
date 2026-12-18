@@ -1,3 +1,5 @@
+import type { Slice } from './plane'
+import { value } from '../../length'
 import { useMemo } from 'react'
 import { DoubleSide } from 'three'
 import { SceneCanvas } from '../../core/SceneCanvas'
@@ -50,19 +52,30 @@ function Shell({ m, unit }: { m: Measures; unit: number }) {
 
 type Props = Omit<CameraProps, 'extent' | 'boundingRadius'> & {
   m: Measures
+  cut?: Slice
   focus?: Focus
   degrees: number
   showBody: boolean
   onFailure: () => void
 }
-export default function AxialScene({ m, focus, degrees, showBody, ...camera }: Props) {
+export default function AxialScene({ m, cut, focus, degrees, showBody, ...camera }: Props) {
   const model = useMemo(() => section(m, degrees, focus), [m, degrees, focus])
   const { diameter, h, cone } = m
   const topView = camera.view === 'top'
   const overlay = useSceneLabels(
-    topView
-      ? model.labels.filter((label) => label.kind === 'r' || label.kind === 'd-width')
-      : model.labels,
+    cut
+      ? [
+          {
+            text: 'z ' + value(cut.level),
+            kind: 'vertex',
+            from: cut.onAxis,
+            to: cut.onAxis,
+            color: '#975217',
+          },
+        ]
+      : topView
+        ? model.labels.filter((label) => label.kind === 'r' || label.kind === 'd-width')
+        : model.labels,
   )
   const unit = (topView ? diameter : Math.hypot(diameter, h)) / 390
   const { left, right, top, base, upperRight, outline } = model
@@ -78,27 +91,91 @@ export default function AxialScene({ m, focus, degrees, showBody, ...camera }: P
         afterRender={overlay.afterRender}
       >
         {showBody && <Shell m={m} unit={unit} />}
-        <mesh>
-          <Vertices points={triangles} />
-          <meshBasicMaterial
-            color="#14a38a"
-            transparent
-            opacity={focus === 'body' ? 0 : 0.28}
-            side={DoubleSide}
-            depthWrite={false}
-          />
-        </mesh>
-        {(topView ? model.topStrokes : model.strokes).map(({ segment, color, weight }, i) => (
-          <Line key={i} segment={segment} color={color} radius={unit * weight} />
-        ))}
-        {[base, top, left, right].map((point, i) => (
-          <mesh key={i} position={point} scale={unit * 3.7}>
-            <sphereGeometry args={[1, 12, 10]} />
-            <meshBasicMaterial color="#22456e" />
-          </mesh>
-        ))}
+        {cut ? (
+          <>
+            <MovingPlane cut={cut} unit={unit} />
+            {cut.level > 0 && (
+              <Line segment={[base, cut.onAxis]} color="#975217" radius={unit * 1.25} />
+            )}
+            {cut.slope !== 0 && cone && (
+              <mesh position={cut.onAxis} scale={unit * 3}>
+                <sphereGeometry args={[1, 14, 10]} />
+                <meshBasicMaterial color="#975217" />
+              </mesh>
+            )}
+          </>
+        ) : (
+          <>
+            <mesh>
+              <Vertices points={triangles} />
+              <meshBasicMaterial
+                color="#14a38a"
+                transparent
+                opacity={focus === 'body' ? 0 : 0.28}
+                side={DoubleSide}
+                depthWrite={false}
+              />
+            </mesh>
+            {(topView ? model.topStrokes : model.strokes).map(({ segment, color, weight }, i) => (
+              <Line key={i} segment={segment} color={color} radius={unit * weight} />
+            ))}
+            {[base, top, left, right].map((point, i) => (
+              <mesh key={i} position={point} scale={unit * 3.7}>
+                <sphereGeometry args={[1, 12, 10]} />
+                <meshBasicMaterial color="#22456e" />
+              </mesh>
+            ))}
+          </>
+        )}
       </SceneCanvas>
       {overlay.labels}
+    </>
+  )
+}
+
+function MovingPlane({ cut, unit }: { cut: Slice; unit: number }) {
+  const { center, frame, outline, major } = cut
+  const fill = outline.flatMap((p, i) => [center, p, outline[(i + 1) % outline.length]!])
+  return (
+    <>
+      <mesh>
+        <Vertices points={[frame[0]!, frame[1]!, frame[2]!, frame[0]!, frame[2]!, frame[3]!]} />
+        <meshBasicMaterial
+          color="#ff9f34"
+          opacity={0.13}
+          transparent
+          depthWrite={false}
+          side={DoubleSide}
+        />
+      </mesh>
+      {frame.map((p, i) => (
+        <Line key={i} segment={[p, frame[(i + 1) % 4]!]} color="#b35c18" radius={unit * 0.8} />
+      ))}
+      {major > 0 && (
+        <>
+          <mesh renderOrder={2}>
+            <Vertices points={fill} />
+            <meshBasicMaterial
+              transparent
+              opacity={0.57}
+              color="#00ab91"
+              side={DoubleSide}
+              depthWrite={false}
+            />
+          </mesh>
+          <lineLoop>
+            <Vertices points={outline} />
+            <lineBasicMaterial color="#006958" />
+          </lineLoop>
+          {[0, outline.length / 4].map((i) => (
+            <Line key={i} segment={[center, outline[i]!]} color="#163ca5" radius={unit * 1.85} />
+          ))}
+        </>
+      )}
+      <mesh position={center} scale={unit * 3.5}>
+        <sphereGeometry args={[1, 14, 10]} />
+        <meshBasicMaterial color="#183654" />
+      </mesh>
     </>
   )
 }

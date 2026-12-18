@@ -75,3 +75,38 @@
     font-size: 0.75rem;
   }
 }
+.station output b {
+  font-size: clamp(0.84rem, 1.24vw, 1.14rem);
+}
+.station output span {
+  min-width: 0;
+}
+.origin summary {
+  color: var(--active);
+  cursor: pointer;
+  font-size: 0.88rem;
+  font-weight: 560;
+  padding-block: 9px;
+}
+.tips {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.tips button {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: auto;
+  border: 2px solid;
+  width: 22px;
+  height: 22px;
+  box-shadow: 0 0 0 2px white;
+  border-radius: 50%;
+  cursor: grab;
+  touch-action: none;
+}
+.tips button:active {
+  cursor: grabbing;
+}
