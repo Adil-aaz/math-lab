@@ -11,8 +11,12 @@ export function useSceneLabels(items: Label[], center: Point = [0, 0, 0]) {
   const origin = new Vector3(...center)
   function afterRender({ camera, size: { width, height } }: RootState) {
     if (!overlay.current) return
+    const labels =
+      height < 280
+        ? items.map((item) => (item.compact ? { ...item, text: item.compact } : item))
+        : items
     const positions = placeLabels(
-      items,
+      labels,
       (p) => {
         point
           .set(...p)
@@ -26,6 +30,8 @@ export function useSceneLabels(items: Label[], center: Point = [0, 0, 0]) {
     positions.forEach((pos, i) => {
       const span = overlay.current?.children[i] as HTMLElement | undefined
       if (!span) return
+      const item = labels[i]!
+      if (item.compact && span.textContent !== item.text) span.textContent = item.text
       span.style.visibility = pos ? 'visible' : 'hidden'
       if (pos)
         span.style.transform = 'translate(' + pos.x + 'px,' + pos.y + 'px) translate(-50%, -50%)'

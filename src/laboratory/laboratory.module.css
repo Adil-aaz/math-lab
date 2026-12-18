@@ -59,7 +59,7 @@
 .stage {
   position: relative;
   min-height: clamp(306px, 43vh, 620px);
-  flex: 1;
+  flex: var(--scene-flex, 1);
   isolation: isolate;
   display: grid;
   grid-template-columns: minmax(0, 1fr);

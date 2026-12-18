@@ -8,6 +8,8 @@ export type Question<T> = {
   options: string[]
   answer: number
   reason: string
+  mistakes?: Record<string, string>
+  retry?: string
   dimensions: T
 }
 export function SelfCheck<T>({
@@ -49,8 +51,11 @@ export function SelfCheck<T>({
               <strong className={correct ? s.green : s.blue}>
                 {correct ? 'Верно. ' : 'Попробуйте ещё раз. '}
               </strong>
-              {question.reason}
+              {correct
+                ? question.reason
+                : (question.mistakes?.[question.options[answer]!] ?? question.reason)}
             </p>
+            {!correct && question.retry && <p>{question.retry}</p>}
             <div className="row">
               <button className="text-link" onClick={() => apply(question.dimensions)}>
                 Показать на модели

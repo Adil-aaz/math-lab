@@ -1,0 +1,121 @@
+.page {
+  max-width: 860px;
+  margin: auto;
+  padding: clamp(16px, 4vw, 44px);
+  display: grid;
+  gap: 16px;
+  overflow-wrap: anywhere;
+}
+.page h1 {
+  font-size: clamp(1.45rem, 3vw, 2rem);
+}
+.lesson,
+.question {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+}
+.lesson {
+  padding: clamp(16px, 4vw, 34px);
+}
+.lesson header small {
+  color: var(--muted);
+}
+.lesson header h2 {
+  margin-top: 5px;
+}
+.lesson p {
+  line-height: 1.65;
+}
+.lesson a,
+.question button {
+  justify-self: start;
+}
+.lesson .question p + p {
+  margin-top: 8px;
+}
+.question .hint {
+  padding: 12px;
+  background: var(--tint);
+}
+.area {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  background: var(--subtle);
+  padding: 14px;
+  gap: 16px;
+  border-radius: var(--radius);
+}
+.area svg {
+  width: 100%;
+  max-height: 245px;
+}
+.area label,
+.area output {
+  display: block;
+  font-weight: 600;
+}
+.area input {
+  width: 100%;
+  accent-color: var(--accent);
+  min-height: 32px;
+}
+.presets {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.presets button {
+  font-size: 0.82rem;
+  padding: 5px 8px;
+}
+.presets button[aria-pressed='true'] {
+  background: var(--accent);
+  color: white;
+}
+@media (max-width: 600px) {
+  .area {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .area svg {
+    max-height: 175px;
+  }
+}
+.examples {
+  display: grid;
+  gap: 18px;
+}
+.examples section + section {
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+.examples ol {
+  margin: 10px 0 0;
+  padding-left: 1.5em;
+}
+.examples li + li {
+  margin-top: 7px;
+}
+.examples li::marker {
+  color: var(--accent);
+  font-weight: 600;
+}
+.demonstration {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 18px;
+  background: var(--subtle);
+  padding: 14px;
+  border-radius: var(--radius);
+}
+.demonstration svg {
+  width: 150px;
+}
+.demonstration figcaption {
+  flex: 0 1 240px;
+  color: var(--secondary);
+}

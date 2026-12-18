@@ -22,6 +22,7 @@ for (const paper of papers)
     async ({ page }) => {
       test.setTimeout(95000)
       await page.goto('/')
+      await page.getByRole('link', { name: 'Ещё', exact: true }).click()
       await page.getByRole('link', { name: 'Пробный тест', exact: true }).click()
       await page.getByRole('button', { name: new RegExp('Вариант ' + paper.code) }).click()
       await page.getByText('Без таймера', { exact: true }).click()

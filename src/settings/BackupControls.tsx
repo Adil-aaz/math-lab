@@ -1,3 +1,4 @@
+import { clearLessonPosition } from '../roots/resume'
 import { mergeArchive } from '../progress/backup/merge'
 import { documentTitle } from '../curriculum/registry'
 import type { Progress } from '../progress/types'
@@ -66,8 +67,10 @@ export function BackupControls() {
     setBusy(true)
     try {
       const file = candidate.backup
-      if (file.version === 3) await repository.restore(file.progress, candidate.revision, file.ent)
-      else
+      if (file.version === 3) {
+        await repository.restore(file.progress, candidate.revision, file.ent)
+        clearLessonPosition()
+      } else
         await repository.restore(
           mergeArchive(data, file.progress, replace).data,
           candidate.revision,

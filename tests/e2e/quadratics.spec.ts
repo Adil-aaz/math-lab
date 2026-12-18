@@ -16,7 +16,12 @@ test('с главной через ошибку к новому вопросу, 
   page,
 }) => {
   await page.goto('/')
-  await page.getByText('Квадратные уравнения · 05').click()
+  await page.getByRole('link', { name: 'Все темы', exact: true }).click()
+  await page.getByRole('searchbox').fill('квадратные уравнения')
+  await page
+    .getByRole('navigation', { name: 'Найденные уроки' })
+    .getByRole('link', { name: /Квадратные уравнения/ })
+    .click()
   await page.getByRole('radio').first().click()
   await page.getByText('Проверить', { exact: true }).click()
   await expect(page.locator('article')).toContainText('Есть ошибка')

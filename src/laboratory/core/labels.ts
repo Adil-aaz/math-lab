@@ -5,6 +5,7 @@ export type Label = {
   kind: string
   at?: number
   text: string
+  compact?: string
   color: string
 }
 type Pixel = { x: number; y: number }

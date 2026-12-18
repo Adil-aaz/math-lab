@@ -20,10 +20,10 @@ export function FormulaPanel({ values: m }: { values: Measures }) {
             S = {format(m.a)}² = {format(m.area)}
           </b>
           <div className={!m.pyramid ? s.blue : undefined}>
-            Призма · V = Sh {value(m.prismVolume)}
+            Призма · V = Sh = {format(m.area)} × {format(m.h)} {value(m.prismVolume)} см³
           </div>
           <div className={m.pyramid ? s.blue : undefined}>
-            Пирамида · V = Sh/3 {value(m.pyramidVolume)}
+            Пирамида · V = Sh/3 = {format(m.area)} × {format(m.h)} ÷ 3 {value(m.pyramidVolume)} см³
           </div>
         </div>
       </div>
@@ -64,10 +64,14 @@ export function Surface({ values: m }: { values: Measures }) {
       <div className={s.formula}>
         {m.pyramid && <div>ℓ = √(h² + (a/2)²) {value(m.slant)}</div>}
         <div>
-          S<sub>бок</sub> = {m.pyramid ? '2aℓ' : '4ah'} {value(m.lateral)}
+          S<sub>бок</sub> = {m.pyramid ? '4 × aℓ/2' : '4ah'} ={' '}
+          {m.pyramid
+            ? '2 × ' + format(m.a) + ' × √(' + format(m.h) + '² + ' + format(m.a / 2) + '²)'
+            : '4 × ' + format(m.a) + ' × ' + format(m.h)}{' '}
+          {value(m.lateral)} см²
         </div>
         <strong className={s.blue}>
-          S<sub>полн</sub> = S<sub>бок</sub> + {m.pyramid ? 'S' : '2S'} {value(m.surface)}
+          S<sub>полн</sub> = S<sub>бок</sub> + {m.pyramid ? 'S' : '2S'} {value(m.surface)} см²
         </strong>
       </div>
     </>

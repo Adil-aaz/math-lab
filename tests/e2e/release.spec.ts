@@ -45,7 +45,8 @@ for (const [width, height] of [
     }
     await page.getByRole('button', { name: 'c = 4', exact: true }).click()
     await expect(page.getByText('D = 0', { exact: true })).toBeVisible()
-    await page.locator('header a[href="#/exam"]').click()
+    await page.getByRole('link', { name: 'Ещё', exact: true }).click()
+    await page.getByRole('link', { name: 'Пробный тест', exact: true }).click()
     await expect(page.getByText('Начать тест')).toBeVisible()
   })
 }

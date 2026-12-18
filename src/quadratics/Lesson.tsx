@@ -1,5 +1,6 @@
+import { LessonBack } from '../program/LessonBack'
 import { useTime } from '../course/useTime'
-import { Navigate, Link, useNavigate, useParams, useSearchParams } from 'react-router'
+import { Navigate, Link, useNavigate, useLocation, useParams, useSearchParams } from 'react-router'
 import { ArrowLeft, ArrowRight, Lightbulb, History, BookOpen } from 'lucide-react'
 import { useProgress } from '../progress/useProgress'
 import { TopicNotes } from '../workspace/Notes'
@@ -205,6 +206,7 @@ function Results({ phase }: { phase: Phase }) {
   )
 }
 export function Lesson() {
+  const { state } = useLocation()
   const [params] = useSearchParams()
   const { step = 'entry' } = useParams()
   const navigate = useNavigate()
@@ -233,7 +235,8 @@ export function Lesson() {
     list.find((q) => ent.drafts.some((d) => d.task === q.id)) ??
     list.find((q) => !answered(q)) ??
     list[0]
-  if (!selected && active && !waiting && !summary) return <Navigate replace to={path(active.id)} />
+  if (!selected && active && !waiting && !summary)
+    return <Navigate replace to={path(active.id)} state={state} />
   const from = question(params.get('from') ?? '')
   const upcoming = keys[keys.indexOf(stage) + 1]
   return (
@@ -249,9 +252,7 @@ export function Lesson() {
             </Link>
           ))}
         </nav>
-        <Link className="text-link" to="/program/2026/topic/algebraic">
-          <ArrowLeft size={16} />К теме 05
-        </Link>
+        <LessonBack topic="algebraic" number={5} />
       </aside>
       <div className={p.center}>
         <header className="spread">
@@ -330,9 +331,7 @@ export function Lesson() {
         <p className="muted">
           Авторские материалы MATH LAB · Сложность предварительная · Без начисления баллов ЕНТ
         </p>
-        <Link className={'text-link ' + s.back} to="/program/2026/topic/algebraic">
-          <ArrowLeft size={16} />К теме 05
-        </Link>
+        <LessonBack topic="algebraic" number={5} className={s.back} />
       </div>
       <aside className={p.side}>
         <h2>{stage === 'entry' ? 'С чего начать' : stages[stage]}</h2>

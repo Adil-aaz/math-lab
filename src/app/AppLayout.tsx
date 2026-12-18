@@ -1,7 +1,10 @@
+import { remember } from '../roots/resume'
 import { BackgroundDeadline } from '../exam/Exam'
 import { useEffect, useRef } from 'react'
 import { Link, Outlet, useLocation } from 'react-router'
 import {
+  Menu,
+  Box,
   Timer,
   BookOpen,
   ClipboardList,
@@ -14,20 +17,40 @@ import {
 } from 'lucide-react'
 import styles from './layout.module.css'
 
-const items = [
+const primary = [
   { to: '/', label: 'Подготовка к ЕНТ', short: 'Главная', icon: FlaskConical },
   { to: '/program', label: 'Программа и темы', short: 'Темы', icon: Layers3 },
-  { to: '/diagnostics', label: 'Диагностика', icon: ClipboardList },
   { to: '/practice', label: 'Практика', icon: PenLine },
-  { to: '/exam', label: 'Пробный тест', short: 'Тест', icon: Timer },
+  { to: '/world', label: '3D-комната', short: '3D', icon: Box },
+  { to: '/tools', label: 'Ещё', icon: Menu },
+]
+const secondary = [
+  { to: '/diagnostics', label: 'Диагностика', icon: ClipboardList },
+  { to: '/exam', label: 'Пробный тест', icon: Timer },
   { to: '/archive', label: 'Архив', icon: Archive },
   { to: '/reference', label: 'Справочник', icon: BookOpen },
   { to: '/settings', label: 'Настройки', icon: Settings },
 ]
+export function ToolsPage() {
+  return (
+    <section className={styles.tools}>
+      <h1>Другие разделы</h1>
+      <nav className="panel">
+        {secondary.map(({ to, label, icon: Icon }) => (
+          <Link key={to} to={to}>
+            <Icon size={19} />
+            {label}
+          </Link>
+        ))}
+      </nav>
+    </section>
+  )
+}
 export function AppLayout() {
   const { pathname } = useLocation()
   const main = useRef<HTMLElement>(null)
   useEffect(() => {
+    remember(pathname)
     document.title =
       (main.current?.querySelector('h1')?.textContent ?? 'Подготовка к ЕНТ') + ' — Math Lab'
     main.current?.focus({ preventScroll: true })
@@ -56,15 +79,18 @@ export function AppLayout() {
           </span>
         </Link>
         <nav className={styles.nav} aria-label="Разделы">
-          {items.map(({ to, label, short, icon: Icon }) => {
+          {primary.map(({ to, label, short, icon: Icon }) => {
             const selected =
               pathname === to ||
-              (to === '/diagnostics' && pathname.startsWith('/diagnostics/')) ||
-              (to === '/exam' && pathname.startsWith('/exam/')) ||
+              (to === '/world' && pathname.startsWith('/world/')) ||
               (to === '/practice' && pathname.startsWith('/practice/')) ||
               (to === '/program' &&
                 (pathname.startsWith('/program/') || pathname.startsWith('/lesson/'))) ||
-              (to === '/archive' && archive)
+              (to === '/tools' &&
+                (archive ||
+                  secondary.some(
+                    (item) => pathname === item.to || pathname.startsWith(item.to + '/'),
+                  )))
             return (
               <Link
                 key={to}
@@ -85,10 +111,6 @@ export function AppLayout() {
             )
           })}
         </nav>
-        <Link className={styles.diagnostic} to="/diagnostics">
-          <ClipboardList size={16} />
-          Диагностика
-        </Link>
         <span className={styles.location} title="Записи хранятся только в этом браузере">
           <Database size={15} />
           Локально

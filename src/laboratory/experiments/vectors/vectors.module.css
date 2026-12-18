@@ -1,0 +1,112 @@
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  padding: 10px;
+  gap: 5px 28px;
+  font: 500 0.95rem var(--mono);
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+}
+.examples {
+  margin-top: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.examples p {
+  margin: 7px 0 10px;
+}
+.examples > div {
+  display: grid;
+  gap: 6px;
+  grid-template-columns: repeat(3, 1fr);
+}
+.examples button {
+  padding: 6px 3px;
+  font: 500 0.85rem var(--mono);
+}
+@media (max-width: 760px) {
+  .examples {
+    order: -1;
+    margin: 0 0 6px;
+    padding: 0 0 12px;
+    border-top: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .examples p {
+    display: none;
+  }
+  .examples h3 {
+    margin-bottom: 6px;
+  }
+  .station {
+    --scene-height: clamp(210px, 29svh, 300px);
+  }
+  .legend {
+    font-size: 0.82rem;
+    column-gap: 12px;
+  }
+  .station output span {
+    padding-inline: 5px;
+  }
+  .station output small {
+    font-size: 0.76rem;
+  }
+}
+@media (max-width: 370px) {
+  .station {
+    --scene-height: 185px;
+  }
+  .station output span {
+    grid-template-rows: 1fr auto;
+    align-items: center;
+  }
+  .station output {
+    padding-block: 6px;
+  }
+  .examples h3 {
+    font-size: 0.85rem;
+  }
+  .examples button {
+    min-height: 34px;
+  }
+
+  .legend {
+    font-size: 0.75rem;
+  }
+}
+.station output b {
+  font-size: clamp(0.84rem, 1.24vw, 1.14rem);
+}
+.station output span {
+  min-width: 0;
+}
+.origin summary {
+  color: var(--active);
+  cursor: pointer;
+  font-size: 0.88rem;
+  font-weight: 560;
+  padding-block: 9px;
+}
+.tips {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.tips button {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: auto;
+  border: 2px solid;
+  width: 22px;
+  height: 22px;
+  box-shadow: 0 0 0 2px white;
+  border-radius: 50%;
+  cursor: grab;
+  touch-action: none;
+}
+.tips button:active {
+  cursor: grabbing;
+}

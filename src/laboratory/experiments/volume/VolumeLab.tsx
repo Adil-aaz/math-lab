@@ -6,7 +6,10 @@ import { SelfCheck } from '../../components/SelfCheck'
 import { ParameterControl } from '../../components/ParameterControl'
 import { format, parseLength, limits } from '../../length'
 import { measure, value, initial, cutLimits, type Settings } from './mathematics'
-import { geometry } from './geometry'
+import { geometry, parts, type Part } from './geometry'
+import { volumePlan } from './investigation'
+import { Picker } from '../../components/ExperimentTools'
+import { Investigation } from '../../components/Investigation'
 import { FormulaPanel, Surface } from './FormulaPanel'
 import { VolumeSvg } from './VolumeSvg'
 import { questions } from './scenario'
@@ -22,11 +25,30 @@ const hints = {
 }
 export function VolumeLab({ practice }: { practice: string }) {
   const [settings, change] = useState(initial)
+  const [part, select] = useState<Part>('all')
   const values = useMemo(() => measure(settings), [settings])
-  const model = useMemo(() => geometry(values), [values])
+  const { top, ...common } = parts
+  const selected = values.pyramid && part === 'top' ? 'base' : part
+  const model = useMemo(() => geometry(values, selected), [values, selected])
+  const { a, h, area, surface, volume, lateral, pyramid } = values
+  const detail =
+    selected === 'height'
+      ? 'Перпендикуляр к основанию · h = ' + format(h) + ' см'
+      : selected === 'base' || selected === 'top'
+        ? 'Квадрат · ' + format(area) + ' см²'
+        : selected === 'sides'
+          ? 'Четыре грани · Sбок ' + value(lateral) + ' см²'
+          : selected.startsWith('side')
+            ? (pyramid ? 'Треугольник · aℓ/2 ' : 'Прямоугольник · ah ') +
+              value(lateral / 4) +
+              ' см²'
+            : selected === 'cut'
+              ? 'Площадь сечения ' + value(values.cutArea) + ' см²'
+              : 'Выберите часть в списке или нажмите на грань модели.'
   const control = useRef<CameraControl | null>(null)
   const station = useRef<HTMLDivElement>(null)
   function apply(dims: Settings) {
+    select('all')
     change(dims)
     control.current?.view('oblique')
     station.current?.scrollIntoView({ block: 'nearest' })
@@ -50,10 +72,10 @@ export function VolumeLab({ practice }: { practice: string }) {
         <div className={'panel ' + s.station + ' ' + v.station} ref={station}>
           <ScenePanel
             control={control}
-            diagram={<VolumeSvg model={model} values={values} />}
+            diagram={<VolumeSvg select={select} model={model} values={values} />}
             hints={hints}
             toolbar={selector}
-            scene={(props) => <Scene {...props} model={model} values={values} />}
+            scene={(props) => <Scene {...props} select={select} model={model} values={values} />}
           >
             <div className={v.cut}>
               <label htmlFor="cut-level">
@@ -113,9 +135,34 @@ export function VolumeLab({ practice }: { practice: string }) {
             />
           ))}
           <p>От 1 до 20 с шагом 0,5</p>
+          <Picker
+            label="Выделить на модели"
+            options={pyramid ? common : parts}
+            value={selected}
+            change={select}
+          />
+          <p aria-live="polite">{detail}</p>
           <Surface values={values} />
         </section>
-        <FormulaPanel values={values} />
+        <Investigation
+          plan={volumePlan(settings, apply)}
+          live={
+            <>
+              <p>
+                Основание · {format(a)}² = {format(area)} см²
+              </p>
+              <b>
+                V = {format(area)} × {format(h)}
+                {pyramid ? ' ÷ 3' : ''} {value(volume)} см³
+              </b>
+              <b>
+                Вся поверхность · S<sub>полн</sub> {value(surface)} см²
+              </b>
+            </>
+          }
+        >
+          <FormulaPanel values={values} />
+        </Investigation>
       </div>
       <SelfCheck questions={questions} apply={apply} practice={practice} />
     </>

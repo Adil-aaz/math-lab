@@ -382,3 +382,344 @@ test.describe('Площади и объёмы', () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
   })
 })
+
+test.describe('Векторы в пространстве', () => {
+  const lesson = '/lesson/course/space-vectors/dot3'
+  const lab = lesson + '/lab'
+  const readings = (p: Page) => p.locator('output b')
+  test('Вход из темы 18, знак произведения, нулевой вектор и коллинеарность', async ({ page }) => {
+    await page.goto(lesson)
+    await expect(page.locator('figure svg[role=img]')).toHaveCount(1)
+    await expect(page.locator('canvas')).toHaveCount(0)
+    await page.getByText('Открыть 3D-лабораторию').click()
+    await expect(page.locator('canvas')).toBeVisible()
+    await expect(vertex(page, 'u')).toBeVisible()
+    await expect(readings(page)).toHaveText(['u · v = 9', 'α = 60°'])
+    await button(page, 'z = 0').click()
+    await expect(readings(page)).toHaveText(['u · v = 0', 'α = 90°'])
+    await button(page, 'z = -3').click()
+    await expect(readings(page)).toHaveText(['u · v = -9', 'α = 120°'])
+    await field(page, 'v y').fill('0')
+    await field(page, 'v z').fill('0')
+    await expect(page.locator('output')).toContainText('Угол не определён')
+    await expect(page.getByText(/У нулевого вектора/)).toBeVisible()
+    await expect(vertex(page, 'v')).toHaveCount(0)
+    await field(page, 'v x').fill('−3')
+    await field(page, 'v z').fill('3')
+    await expect(vertex(page, 'u = v')).toBeVisible()
+    await expect(readings(page)).toHaveText(['u · v = 18', 'α = 0°'])
+    await page.getByRole('slider', { name: /v x/ }).fill('3')
+    await button(page, 'z = -3').click()
+    await expect(readings(page)).toHaveText(['u · v = -18', 'α = 180°'])
+    await button(page, 'Схема').click()
+    await expect(page.getByRole('img', { name: /Схема векторов.*180°/ })).toBeVisible()
+    await field(page, 'v x').fill('6')
+    await expect(page.getByRole('alert')).toBeVisible()
+    await field(page, 'v x').press('Escape')
+    await expect(field(page, 'v x')).toHaveValue('3')
+    await button(page, 'Сбросить').click()
+    await expect(readings(page)).toHaveText(['u · v = 9', 'α = 60°'])
+    await page.getByText('К занятию').click()
+    await expect(page.locator('figure')).toBeVisible()
+  })
+  test('Схема при сбое 3D, три вопроса без записи и самостоятельная задача с записью', async ({
+    page,
+  }) => {
+    await page.goto(lesson)
+    await page.getByLabel('Моя заметка').fill('Знак скалярного произведения')
+    await expect(page.getByText('Сохранено в браузере')).toBeVisible()
+    const before = await backup(page)
+    await page.route('**/VectorScene-*.js', (r) => r.abort())
+    await page.goto(lab)
+    await expect(page.getByText(/Не удалось запустить 3D/)).toBeVisible()
+    await expect(page.getByRole('img', { name: /Схема векторов/ })).toBeVisible()
+    await button(page, '9').click()
+    await expect(page.getByText('Попробуйте ещё раз.')).toBeVisible()
+    for (const answer of ['3', '0', '120°']) {
+      await button(page, answer).click()
+      await button(page, 'Показать на модели').click()
+      if (answer === '3') await expect(field(page, 'u x')).toHaveValue('-2')
+      if (answer === '0') await expect(readings(page)).toHaveText(['u · v = 0', 'α = 90°'])
+      if (answer !== '120°') await button(page, 'Следующий вопрос').click()
+    }
+    await expect(readings(page)).toHaveText(['u · v = -9', 'α = 120°'])
+    await page.getByText('К тренировке', { exact: true }).click()
+    await expect(page).toHaveURL(/dot3\/train-B$/)
+    const after = await backup(page)
+    expect(after.ent).toEqual(before.ent)
+    expect(after.progress).toEqual(before.progress)
+    await page.goto(lab)
+    await page.getByText('Самостоятельная задача').click()
+    await page.getByRole('radio').first().click()
+    await button(page, 'Проверить').click()
+    await expect(page.getByText('Разбор', { exact: true })).toBeVisible()
+    const saved = await backup(page)
+    expect(saved.ent.attempts).toHaveLength(1)
+    expect(saved.ent.attempts[0].task).toBe('course-dot3-control-B')
+    expect(saved.ent.notes).toEqual(before.ent.notes)
+  })
+})
+
+test.describe('Симметрия и перенос в пространстве', () => {
+  const lesson = '/lesson/course/space-vectors/move3'
+  const lab = lesson + '/lab'
+  const imageOfA = (p: Page) => p.locator('output b').last()
+  test('Плоскости, неподвижная точка, центральная симметрия и последовательность действий', async ({
+    page,
+  }) => {
+    await page.goto(lesson)
+    await expect(page.locator('canvas')).toHaveCount(0)
+    await page.getByText('Открыть 3D-лабораторию').click()
+    await expect(vertex(page, 'A′')).toBeVisible()
+    await expect(imageOfA(page)).toHaveText('A′(-2; -1; -3)')
+    await button(page, 'Oxz').click()
+    await expect(imageOfA(page)).toHaveText('A′(-2; 1; 3)')
+    await button(page, 'Oyz').click()
+    await expect(imageOfA(page)).toHaveText('A′(2; -1; 3)')
+    await button(page, 'Поместить A в Oyz').click()
+    await expect(page.getByText(/Точка лежит в плоскости отражения/)).toBeVisible()
+    await expect(imageOfA(page)).toHaveText('A′(0; -1; 3)')
+    await button(page, 'Сбросить').click()
+    await button(page, 'Центр').click()
+    await field(page, 'C x').fill('9')
+    await expect(imageOfA(page)).toHaveText('A′(20; 1; -3)')
+    await button(page, 'Перенос').click()
+    await expect(imageOfA(page)).toHaveText('A′(1; 1; 4)')
+    await button(page, 'Два шага').click()
+    await expect(imageOfA(page)).toHaveText('A′(1; 1; -2)')
+    await expect(vertex(page, 'B')).toBeVisible()
+    await field(page, 'v z').fill('−9')
+    await expect(imageOfA(page)).toHaveText('A′(1; 1; -12)')
+    await button(page, 'Схема').click()
+    await expect(page.getByRole('img', { name: 'Схема преобразования точки A' })).toBeVisible()
+    await button(page, 'Центр').click()
+    await expect(field(page, 'C x')).toHaveValue('9')
+    await button(page, 'Два шага').click()
+    await expect(field(page, 'v z')).toHaveValue('-9')
+    await button(page, '3D').click()
+    await expect(page.locator('canvas')).toBeVisible()
+    await expect(imageOfA(page)).toHaveText('A′(1; 1; -12)')
+    await page.getByText('К занятию').click()
+    await expect(page.locator('figure')).toBeVisible()
+  })
+  test('Самопроверка на схеме и сохранение только самостоятельной попытки', async ({ page }) => {
+    await page.goto(lesson)
+    await page.getByLabel('Моя заметка').fill('Отражение меняет знак одной координаты')
+    await expect(page.getByText('Сохранено в браузере')).toBeVisible()
+    const before = await backup(page)
+    await page.route('**/TransformScene-*.js', (route) => route.abort())
+    await page.goto(lab)
+    await expect(page.getByText(/Не удалось запустить 3D/)).toBeVisible()
+    await button(page, '(2; −3; −4)').click()
+    await expect(page.getByText('Попробуйте ещё раз.')).toBeVisible()
+    for (const [answer, point] of [
+      ['(2; 3; 4)', 'A′(2; 3; 4)'],
+      ['5', 'A′(5; -1; -2)'],
+      ['7', 'A′(4; 2; 1)'],
+    ] as const) {
+      await button(page, answer).click()
+      await button(page, 'Показать на модели').click()
+      await expect(imageOfA(page)).toHaveText(point)
+      if (answer !== '7') await button(page, 'Следующий вопрос').click()
+    }
+    await page.getByText('К тренировке', { exact: true }).click()
+    await expect(page).toHaveURL(/move3\/train-B$/)
+    const after = await backup(page)
+    expect(after.ent).toEqual(before.ent)
+    expect(after.progress).toEqual(before.progress)
+    await page.goto(lab)
+    await page.getByText('Самостоятельная задача').click()
+    await page.getByRole('radio').first().click()
+    await button(page, 'Проверить').click()
+    await expect(page.getByText('Разбор', { exact: true })).toBeVisible()
+    const saved = await backup(page)
+    expect(saved.ent.attempts).toHaveLength(1)
+    expect(saved.ent.attempts[0].task).toBe('course-move3-control-B')
+    expect(saved.ent.notes).toEqual(before.ent.notes)
+  })
+})
+
+test.describe('Сечения тел вращения', () => {
+  const lesson = '/lesson/course/solid-figures/section'
+  const lab = lesson + '/lab'
+  test('Поворот, сравнение тел, перевод диаметра в радиус и точные размеры на схеме', async ({
+    page,
+  }) => {
+    const readings = page.locator('output b')
+    await page.goto(lesson)
+    await expect(page.locator('canvas')).toHaveCount(0)
+    await page.getByText('Открыть 3D-лабораторию').click()
+    await expect(page.locator('canvas')).toBeVisible()
+    await expect(vertex(page, 'h = 4')).toBeVisible()
+    await expect(readings).toHaveText(['ℓ = 5', 'S = 12'])
+    await button(page, 'Сверху').click()
+    await page.locator('#section-rotation').fill('135')
+    await expect(page.getByText('135°')).toBeVisible()
+    await page.getByLabel('Показать тело').uncheck()
+    await expect(readings).toHaveText(['ℓ = 5', 'S = 12'])
+    await button(page, 'Цилиндр').click()
+    await expect(readings).toHaveText(['ℓ = 4', 'S = 24'])
+    await button(page, 'Диаметр').click()
+    const diameter = field(page, 'Диаметр d')
+    await expect(diameter).toHaveValue('6')
+    await diameter.fill('10')
+    await field(page, 'Высота h').fill('12')
+    await expect(readings).toHaveText(['ℓ = 12', 'S = 120'])
+    await button(page, 'Конус').click()
+    await expect(readings).toHaveText(['ℓ = 13', 'S = 60'])
+    await diameter.fill('9.5')
+    await expect(diameter).toHaveAttribute('aria-invalid', 'true')
+    await expect(readings).toHaveText(['ℓ = 13', 'S = 60'])
+    await diameter.press('Escape')
+    await expect(diameter).toHaveValue('10')
+    await button(page, 'Радиус').click()
+    await expect(field(page, 'Радиус r')).toHaveValue('5')
+    await field(page, 'Радиус r').fill('3,5')
+    await button(page, 'Схема').click()
+    await expect(page.getByRole('img', { name: 'Осевое сечение конуса' })).toBeVisible()
+    await expect(readings).toHaveText(['ℓ = 12,5', 'S = 42'])
+    await button(page, '3D').click()
+    await expect(page.locator('#section-rotation')).toHaveValue('135')
+    await button(page, 'Сбросить').click()
+    await expect(page.getByLabel('Показать тело')).toBeChecked()
+    await expect(page.locator('#section-rotation')).toHaveValue('45')
+    await expect(readings).toHaveText(['ℓ = 5', 'S = 12'])
+  })
+
+  test('Без 3D доступны три вопроса, в журнал попадает только самостоятельная задача', async ({
+    page,
+  }) => {
+    await page.goto(lesson)
+    await page.getByLabel('Моя заметка').fill('Плоскость проходит через ось')
+    await expect(page.getByText('Сохранено в браузере')).toBeVisible()
+    const before = await backup(page)
+    await page.route('**/AxialScene-*.js', (route) => route.abort())
+    await page.goto(lab)
+    await expect(page.getByText(/Не удалось запустить 3D/)).toBeVisible()
+    await button(page, '16').click()
+    await expect(page.getByText('Попробуйте ещё раз.')).toBeVisible()
+    for (const [answer, slant, area] of [
+      ['24', '3', '24'],
+      ['13', '13', '60'],
+      ['108', '15', '108'],
+    ] as const) {
+      await button(page, answer).click()
+      await button(page, 'Показать на модели').click()
+      await expect(page.locator('output b')).toHaveText(['ℓ = ' + slant, 'S = ' + area])
+      if (answer !== '108') await button(page, 'Следующий вопрос').click()
+    }
+    await page.getByText('К тренировке', { exact: true }).click()
+    await expect(page).toHaveURL(/section\/train-B$/)
+    const after = await backup(page)
+    expect(after.ent).toEqual(before.ent)
+    expect(after.progress).toEqual(before.progress)
+    await page.goto(lab)
+    await page.getByText('Самостоятельная задача').click()
+    await page.getByRole('radio').first().click()
+    await button(page, 'Проверить').click()
+    await expect(page.getByText('Разбор', { exact: true })).toBeVisible()
+    const saved = await backup(page)
+    expect(saved.ent.attempts).toHaveLength(1)
+    expect(saved.ent.attempts[0].task).toBe('course-section-control-B')
+    expect(saved.ent.notes).toEqual(before.ent.notes)
+  })
+})
+
+test.describe('EDU-01 · Осевые сечения', () => {
+  const lesson = '/lesson/course/solid-figures/section'
+  test('От проверки основ к самостоятельной попытке без подсказок', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    const before = await backup(page)
+    await page.goto(lesson)
+    const guide = page.getByRole('region', { name: 'Урок о сечениях' })
+    const options = guide.getByRole('group', { name: 'Варианты ответа' }).getByRole('button')
+    await options.first().click()
+    await expect(guide.getByText(/Продлите его/)).toBeVisible()
+    await guide.getByText('Сверить решение').first().click()
+    await expect(guide.getByText(/Диаметр обязательно/)).toBeVisible()
+    await expect(button(page, 'Дальше')).toBeDisabled()
+    for (const [i, correct] of [1, 0, 2, 1, 0, 2].entries()) {
+      await options.nth(correct).click()
+      await button(page, i === 5 ? 'К фигурам' : 'Дальше').click()
+    }
+    await expect(guide.getByText(/вафельный рожок остриём/)).toBeVisible()
+    const parts = guide.getByRole('group', { name: 'Части фигуры' })
+    for (const [label, value] of [
+      ['Радиус', 'r = 3'],
+      ['Диаметр', 'd = 6'],
+      ['Высота', 'h = 4'],
+      ['Образующая', 'ℓ = 5'],
+    ] as const) {
+      await parts.getByRole('button', { name: label, exact: true }).click()
+      await expect(guide.locator('svg text')).toHaveText(value)
+    }
+    await button(page, 'Цилиндр').click()
+    await expect(guide.locator('svg text')).toHaveText('ℓ = 4')
+    await button(page, '3. Примеры').click()
+    for (const [i, answer] of ['10 см', '17 м', '168 см²', '126 см²'].entries()) {
+      await button(page, 'Пример ' + (i + 1)).click()
+      await button(page, 'Начать вычисления').click()
+      await button(page, 'Продолжить вычисления').click()
+      await button(page, 'Продолжить вычисления').click()
+      await expect(guide.getByText('Ответ — ' + answer + '.')).toBeVisible()
+      await expect(guide.getByText('Проверка.', { exact: true })).toBeVisible()
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
+    }
+    await button(page, 'Выбрать метод').click()
+    for (const [i, correct] of [1, 0, 2, 1, 2, 0].entries()) {
+      await options.nth((correct + 1) % 3).click()
+      await expect(guide.getByText('Проверьте ход мысли.', { exact: true })).toBeVisible()
+      await options.nth(correct).click()
+      await button(page, i === 5 ? 'К задачам' : 'Дальше').click()
+    }
+    await page.getByRole('link', { name: 'Задача B', exact: true }).click()
+    await expect(page).toHaveURL(/section\/control-B$/)
+    await expect(button(page, 'Подсказка')).toHaveCount(0)
+    const after = await backup(page)
+    expect(after.ent).toEqual(before.ent)
+    expect(after.progress).toEqual(before.progress)
+  })
+  test('Последовательное сравнение фигур без пропуска цилиндра', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 720 })
+    await page.goto(lesson)
+    await button(page, '2. На модели').click()
+    const diagram = page.locator('figure svg[role=img]')
+    for (const title of [
+      'Фигуры',
+      'Радиус',
+      'Диаметр',
+      'Высота',
+      'Образующая',
+      'Сечение',
+      'Длины',
+      'Площадь',
+    ]) {
+      if (title !== 'Фигуры') await button(page, 'Далее · ' + title).click()
+      await expect(diagram).toHaveAttribute('aria-label', /конуса/)
+      if (['Фигуры', 'Образующая', 'Сечение', 'Длины', 'Площадь'].includes(title)) {
+        await button(page, 'Сравнить с цилиндром').click()
+        await expect(diagram).toHaveAttribute('aria-label', /цилиндра/)
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
+    }
+    await button(page, 'К примерам').click()
+    await expect(button(page, 'Начать вычисления')).toBeVisible()
+  })
+  test('Выделение переносится из урока в 3D и сохраняется на схеме', async ({ page }) => {
+    await page.goto(lesson)
+    await button(page, '2. На модели').click()
+    await button(page, 'Цилиндр').click()
+    await button(page, 'Диаметр').click()
+    await page.getByText('Открыть 3D-лабораторию').click()
+    await expect(vertex(page, 'd = 6')).toBeVisible()
+    await expect(page.locator('output b')).toHaveText(['ℓ = 4', 'S = 24'])
+    await page.getByLabel('Выделить на модели').selectOption('radius')
+    await expect(vertex(page, 'r = 3')).toBeVisible()
+    await button(page, 'Схема').click()
+    await expect(
+      page.getByRole('img', { name: 'Осевое сечение цилиндра' }).locator('text'),
+    ).toHaveText('r = 3')
+    await button(page, 'Сбросить').click()
+    await expect(page.getByLabel('Выделить на модели')).toHaveValue('')
+  })
+})

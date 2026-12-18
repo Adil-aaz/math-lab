@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test'
+import { lessons, skillPath } from '../../src/course/bank'
 import {
   currentEdition as edition,
   numberLabel,
@@ -12,6 +13,7 @@ test('10 разделов, 18 тем и возврат к разделу без 
   await expect(page.locator('main h1')).toHaveText('Подготовка к ЕНТ')
   await expect(page.getByText(/Рабочая основа по спецификации НЦТ с 2026/)).toBeVisible()
   await expect(page.getByText(/2027 год требует отдельного подтверждения/)).toBeVisible()
+  await page.getByRole('link', { name: 'Все темы', exact: true }).click()
   const rail = page.getByRole('navigation', { name: 'Разделы программы' }).getByRole('link')
   await expect(rail).toHaveCount(10)
   for (const section of edition.sections) {
@@ -27,6 +29,14 @@ test('10 разделов, 18 тем и возврат к разделу без 
       await expect(page).toHaveURL(topicPath(edition, topic))
       await expect(page.locator('h1')).toHaveText(topic.title)
       await expect(page.locator('article')).toContainText(topic.scope.replace(/\.$/, ''))
+      const unit = lessons.find((item) => item.topic.id === topic.id)!
+      const links = page.getByRole('navigation', { name: 'Уроки темы' }).getByRole('link')
+      const paths = unit.skills.map((skill) => skillPath(topic.id, skill))
+      if (topic.id === 'radicals') paths.unshift('/lesson/square-root')
+      if (topic.id === 'algebraic') paths.unshift('/lesson/quadratics')
+      expect(
+        await links.evaluateAll((items) => items.map((item) => item.getAttribute('href'))),
+      ).toEqual(paths)
       await expect(page.getByRole('figure')).toContainText(topic.formula)
       await expect(page.locator('aside dt a')).toHaveCount(topic.terms.length)
       await page
@@ -85,6 +95,7 @@ test('на телефоне виден поиск, можно выбрать р�
   await expect(page.locator('h1')).toHaveText('Геометрические фигуры в пространстве')
   await page.getByRole('link', { name: 'Тема 15' }).click()
   await expect(page.getByRole('combobox')).toHaveValue('/program/2026/section/plane')
+  await page.getByRole('link', { name: 'Ещё', exact: true }).click()
   await page.getByRole('link', { name: 'Архив', exact: true }).click()
   await expect(page.locator('h1')).toHaveText('Архив умножения')
 })
@@ -101,4 +112,53 @@ test('неизвестная версия или адрес не подменя�
     await page.getByRole('link', { name: 'Карта программы' }).click()
     await expect(page).toHaveURL('/program/2026')
   }
+})
+
+test('UX-01 · С главной в первый урок одним нажатием на телефоне', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 720 })
+  await page.goto('/Math-Lab.html')
+  const start = page.getByRole('link', { name: 'Начать обучение', exact: true })
+  await expect(start).toBeInViewport({ ratio: 1 })
+  await expect(page.getByRole('link', { name: 'Все темы', exact: true })).toBeInViewport({
+    ratio: 1,
+  })
+  await start.click()
+  await expect(page).toHaveURL(/Math-Lab.html#\/lesson\/square-root$/)
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Квадратный корень')
+})
+
+test('UX-01 · Карта, тема, прямой переход к уроку и возврат к запросу', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('link', { name: 'Все темы', exact: true }).click()
+  const search = page.getByRole('searchbox')
+  await search.fill('16')
+  await page.locator('main ol a').click()
+  await page
+    .getByRole('navigation', { name: 'Уроки темы' })
+    .getByRole('link', { name: 'Сечения тел вращения' })
+    .click()
+  await expect(page).toHaveURL('/lesson/course/solid-figures/section')
+  await page.getByRole('link', { name: 'К теме 16', exact: true }).click()
+  await page.getByText('К результатам поиска').click()
+  await expect(search).toHaveValue('16')
+  await search.fill('конус цилиндр')
+  await expect(page.getByRole('navigation', { name: 'Найденные уроки' })).toContainText(
+    'Сечения тел вращения',
+  )
+  await search.fill('СЕЧЕНИЯ тел')
+  await page
+    .getByRole('navigation', { name: 'Найденные уроки' })
+    .getByRole('link', { name: /Сечения тел вращения/ })
+    .click()
+  await expect(page).toHaveURL('/lesson/course/solid-figures/section')
+  await page.getByText('К результатам поиска').click()
+  await expect(search).toHaveValue('СЕЧЕНИЯ тел')
+  await search.fill('квадратные уравнения')
+  await page
+    .getByRole('navigation', { name: 'Найденные уроки' })
+    .getByRole('link', { name: /Квадратные уравнения/ })
+    .click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Квадратные уравнения')
+  await page.getByRole('link', { name: 'К результатам поиска' }).click()
+  await expect(search).toHaveValue('квадратные уравнения')
 })
