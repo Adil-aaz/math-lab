@@ -13,6 +13,11 @@ const names = [
 ]
 const diagonal = names[0]!
 const sections = names[2]!
+const constructorTitle = 'Геометрический конструктор'
+async function openExperiment(page: Page, name: string) {
+  await marker(page, name === diagonal ? constructorTitle : name).click()
+  if (name === diagonal) await page.getByRole('link', { name, exact: true }).click()
+}
 
 test('Из главного меню запускаются все пять опытов, настройки, вид и самопроверка сохраняются', async ({
   page,
@@ -25,7 +30,7 @@ test('Из главного меню запускаются все пять оп
   await expect(page.locator('canvas')).toHaveCount(0)
   await page.getByRole('link', { name: '3D-комната' }).click()
   for (const name of names) {
-    await marker(page, name).click()
+    await openExperiment(page, name)
     await expect(page.getByRole('heading', { name, exact: true })).toBeVisible()
     await expect(page.locator('canvas')).toHaveCount(1)
     await expect(page.locator('canvas')).toBeVisible()
@@ -44,10 +49,10 @@ test('Из главного меню запускаются все пять оп
       await expect(page.getByRole('img').first()).toBeVisible()
     }
     await back(page)
-    await expect(marker(page, diagonal)).toBeVisible()
+    await expect(marker(page, constructorTitle)).toBeVisible()
     await expect(page.locator('canvas')).toHaveCount(1)
   }
-  await marker(page, diagonal).click()
+  await openExperiment(page, diagonal)
   await expect(page.getByRole('textbox', { name: 'Высота h' })).toHaveValue('12')
   await expect(page.locator('main span:visible').filter({ hasText: /^A$/ })).toBeVisible()
   await expect(button(page, 'Сверху')).toHaveAttribute('aria-pressed', 'true')

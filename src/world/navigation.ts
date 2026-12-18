@@ -2,7 +2,7 @@
 export const entrance = { x: 0, z: 7.6, yaw: 0, pitch: -0.055 }
 export type Pose = typeof entrance
 export const stations = [
-  { id: 'diagonal', name: 'Диагональ', x: -6.55, z: 0.4, color: '#245ed7' },
+  { id: 'diagonal', name: 'Конструктор', x: -6.55, z: 0.4, color: '#245ed7' },
   { id: 'volume', name: 'Объёмы', x: -4.05, z: -3.4, color: '#bd5909' },
   { id: 'section', name: 'Сечения', x: 0, z: -4.9, color: '#008475' },
   { id: 'dot3', name: 'Векторы', x: 4.05, z: -3.4, color: '#7347c6' },

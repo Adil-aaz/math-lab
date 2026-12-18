@@ -14,6 +14,7 @@ import {
   X,
 } from 'lucide-react'
 import { lessons, skillPath } from '../course/bank'
+import { Constructor, constructorTitle } from '../laboratory/experiments/cuboid/Constructor'
 import { Laboratory } from '../laboratory/Laboratory'
 import { StationContext, type CameraSnapshot } from '../laboratory/StationContext'
 import { experimentFor } from '../laboratory/registry'
@@ -21,14 +22,19 @@ import { entrance, number, stations, type Pose, type Station } from './navigatio
 import type { Controls } from './room'
 import s from './world.module.css'
 
+function stationPath(station: Station) {
+  return '/world/' + (station.id === 'diagonal' ? 'constructor' : station.id)
+}
 const labs = stations.map((station, index) => {
   const unit = lessons.find(({ skills }) => skills.some((skill) => skill.id === station.id))!
   const skill = unit.skills.find((skill) => skill.id === station.id)!
+  const experiment = experimentFor(skill.id)!
   return {
     station,
     index,
     skill,
-    experiment: experimentFor(skill.id)!,
+    title: station.id === 'diagonal' ? constructorTitle : experiment.title,
+    experiment,
     lesson: skillPath(unit.topic.id, skill),
   }
 })
@@ -36,14 +42,19 @@ const labs = stations.map((station, index) => {
 function Directory({ approach }: { approach?: (station: Station) => void }) {
   return (
     <ul className={s.list}>
-      {labs.map(({ station, experiment, lesson, index }) => (
+      {labs.map(({ station, title, experiment, lesson, index }) => (
         <li key={station.id}>
           <div>
-            <Link to={'/world/' + station.id}>
+            <Link to={stationPath(station)}>
               <b style={{ background: station.color }}>{number(index)}</b>
-              {experiment.title}
+              {title}
               <ChevronRight size={17} />
             </Link>
+            {station.id === 'diagonal' && (
+              <Link className="text-link" to="/world/diagonal">
+                {experiment.title}
+              </Link>
+            )}
             <Link className="text-link" to={lesson}>
               <BookOpen size={15} />К занятию
             </Link>
@@ -88,7 +99,7 @@ function Room({ pose, fail }: { pose: Pose; fail: () => void }) {
           labels.current!,
           pose,
           setNear,
-          (station) => navigate('/world/' + station.id),
+          (station) => navigate(stationPath(station)),
           fail,
         )
         setReady(true)
@@ -106,12 +117,12 @@ function Room({ pose, fail }: { pose: Pose; fail: () => void }) {
     <section className={s.room} aria-label="3D-комната">
       <canvas ref={canvas} aria-label="Панорама лаборатории" aria-describedby="room-help" />
       <div className={s.markers} ref={labels}>
-        {labs.map(({ station, index, experiment }) => (
+        {labs.map(({ station, index, title }) => (
           <Link
             hidden
             key={station.id}
-            to={'/world/' + station.id}
-            aria-label={'Открыть «' + experiment.title + '»'}
+            to={stationPath(station)}
+            aria-label={'Открыть «' + title + '»'}
           >
             <b style={{ background: station.color }}>{number(index)}</b>
             <span>{station.name}</span>
@@ -166,7 +177,7 @@ function Room({ pose, fail }: { pose: Pose; fail: () => void }) {
       </div>
       <div className={s.hud}>
         {near && (
-          <Link className="primary" to={'/world/' + near.id}>
+          <Link className="primary" to={stationPath(near)}>
             <kbd>E</kbd>Открыть · {near.name}
             <ChevronRight size={18} />
           </Link>
@@ -204,12 +215,17 @@ function Room({ pose, fail }: { pose: Pose; fail: () => void }) {
   )
 }
 
+// Два режима одной станции. Старый адрес опыта с диагональю остаётся доступным.
+const visits = [
+  ...labs.map((lab) => ({ ...lab, path: lab.station.id })),
+  { ...labs.find((lab) => lab.station.id === 'diagonal')!, path: 'constructor' },
+]
 function StationVisit({
   lab,
   active,
   flat,
 }: {
-  lab: (typeof labs)[number]
+  lab: (typeof visits)[number]
   active: boolean
   flat: boolean
 }) {
@@ -217,7 +233,11 @@ function StationVisit({
   return (
     <div hidden={!active}>
       <StationContext.Provider value={{ active, flat, camera }}>
-        <Laboratory inRoom skill={lab.skill} experiment={lab.experiment} />
+        {lab.path === 'constructor' ? (
+          <Constructor />
+        ) : (
+          <Laboratory inRoom skill={lab.skill} experiment={lab.experiment} />
+        )}
       </StationContext.Provider>
     </div>
   )
@@ -229,14 +249,13 @@ export function World() {
   const [flat, setFlat] = useState(false)
   const onFailure = useCallback(() => setFlat(true), [])
   const [visited, setVisited] = useState<string[]>([])
-  const active = labs.find((lab) => lab.station.id === station)
+  const active = visits.find((lab) => lab.path === station)
   useEffect(() => {
-    if (active)
-      setVisited((prev) => (prev.includes(active.station.id) ? prev : [...prev, active.station.id]))
+    if (active) setVisited((prev) => (prev.includes(active.path) ? prev : [...prev, active.path]))
   }, [active])
   if (station && !active) return <Navigate replace to="/world" />
   // Один и тот же экземпляр эксперимента при каждом возвращении в течение визита.
-  const opened = labs.filter((lab) => lab === active || visited.includes(lab.station.id))
+  const opened = visits.filter((lab) => lab === active || visited.includes(lab.path))
   return (
     <>
       {!active &&
@@ -258,7 +277,7 @@ export function World() {
       {opened
         .sort((a, b) => Number(b === active) - Number(a === active))
         .map((lab) => (
-          <StationVisit key={lab.station.id} lab={lab} active={lab === active} flat={flat} />
+          <StationVisit key={lab.path} lab={lab} active={lab === active} flat={flat} />
         ))}
     </>
   )

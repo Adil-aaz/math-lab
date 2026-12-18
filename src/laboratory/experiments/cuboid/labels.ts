@@ -32,3 +32,17 @@ export function labels({ points: { A, B, C, C1 } }: Model, { a, b, h }: Measures
   }
   return list
 }
+
+export function constructionLabels(model: Model, values: Measures, layers: Layers) {
+  const measures = labels(model, values, layers)
+    .filter((l) => l.kind !== 'vertex')
+    .map((l) => (l.kind === 'h' ? { ...l, text: 'c = ' + format(values.h) } : l))
+  const vertices = Object.entries(model.points).map(([name, p]) => ({
+    from: p,
+    to: p,
+    text: name.replace('1', '₁'),
+    color: '#182d4a',
+    kind: 'vertex',
+  }))
+  return [...vertices, ...measures]
+}
