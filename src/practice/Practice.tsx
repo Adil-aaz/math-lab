@@ -1,5 +1,6 @@
-import { courseTask, exercisePath, stages as phases } from '../course/bank'
-import { probeById, surveyPath } from '../diagnostics/bank'
+import { taskPath as path } from '../roots/resume'
+import { courseTask, stages as phases } from '../course/bank'
+import { probeById } from '../diagnostics/bank'
 import { reasons, type SkipReason } from '../progress/ent'
 import { base, question, stages } from '../quadratics/questions'
 import { useState } from 'react'
@@ -22,14 +23,6 @@ import { tasks, formats, context, complete, describe, taskById, type Task } from
 import s from './practice.module.css'
 
 const labels = { correct: 'Верно', incorrect: 'Есть ошибка', skipped: 'Пропущено' }
-const path = (task: Task) =>
-  courseTask(task.id)
-    ? exercisePath(courseTask(task.id)!)
-    : probeById(task.id)
-      ? surveyPath + '/' + task.id
-      : question(task.id)
-        ? base + '/' + task.id
-        : '/practice/' + task.id
 const topics = catalog(edition2026)
 const topicFor = (q: Task) => topics.find((t) => t.topic.id === q.topic)!.topic
 const time = (a: Attempt) =>

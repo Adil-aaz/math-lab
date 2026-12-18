@@ -9,6 +9,7 @@ async function answer(page: Page, i: number) {
 test('все три части обзора и 18 отдельных рекомендаций', async ({ page }) => {
   test.setTimeout(90000)
   await page.goto('/')
+  await page.getByRole('link', { name: 'Ещё', exact: true }).click()
   await page.getByRole('link', { name: 'Диагностика', exact: true }).click()
   await page.getByText('Начать · 01').click()
   for (const { main: q } of sets) {

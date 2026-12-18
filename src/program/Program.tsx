@@ -1,6 +1,7 @@
+import { AreaDiagram } from '../roots/AreaDiagram'
 import { lessonPath, lessons, skillPath } from '../course/bank'
-import { SectionSvg } from '../laboratory/experiments/axial/SectionSvg'
-import { initial, measure } from '../laboratory/experiments/axial/mathematics'
+import { resume } from '../roots/resume'
+import { baseRoot, rootTitle } from '../roots/model'
 import { useProgress } from '../progress/useProgress'
 import { buildRoute } from '../diagnostics/route'
 import { routePath } from '../diagnostics/bank'
@@ -12,7 +13,6 @@ import {
   ArrowRight,
   BookOpen,
   ChartNoAxesColumn,
-  ClipboardList,
   ChevronLeft,
   ChevronRight,
   FileText,
@@ -205,6 +205,13 @@ const lessonLinks = lessons.flatMap(({ topic, skills }) => {
     terms: normalize(skill.theory),
     path: skillPath(topic.id, skill),
   }))
+  if (topic.id === 'radicals')
+    links.unshift({
+      topic,
+      name: rootTitle,
+      path: baseRoot,
+      terms: 'квадрат площадь сторона квадратный корень',
+    })
   if (topic.id === 'algebraic') {
     links.unshift({
       topic,
@@ -217,61 +224,42 @@ const lessonLinks = lessons.flatMap(({ topic, skills }) => {
 })
 
 function Start({ edition }: { edition: Edition }) {
-  const first = lessonLinks.find((item) => item.path === '/lesson/course/solid-figures/section')!
+  const { ent } = useProgress()
+  const last = resume(ent)
   return (
-    <>
-      <div className={s.center}>
-        <header className={s.head}>
-          <div>
-            <h1>Подготовка к ЕНТ</h1>
-            <p>
-              {edition.subject} · {edition.id}
-            </p>
+    <div className={s.home}>
+      <header>
+        <h1>Подготовка к ЕНТ</h1>
+        <p>{edition.subject}</p>
+      </header>
+      <article className={'panel ' + s.homeCard}>
+        {!last && (
+          <div className={s.homeDiagram}>
+            <AreaDiagram />
           </div>
-        </header>
-        <article className={'panel ' + s.start}>
-          <div className={s.intro}>
-            <div>
-              <div className="eyebrow">Первый урок · Тема {numberLabel(first.topic.number)}</div>
-              <h2>{first.name}</h2>
-              <p>
-                Начните с основ, сравните конус и цилиндр на модели и разберите четыре задачи по
-                шагам.
-              </p>
-            </div>
-            <SectionSvg m={measure(initial)} focus="cut" />
-          </div>
-          <div className={s.actions}>
-            <Link className="primary" to={first.path}>
-              Начать урок <ArrowRight size={17} />
-            </Link>
-            <Link className="secondary" to={mapPath(edition)}>
-              <MapIcon size={17} />
-              Выбрать тему
-            </Link>
-          </div>
-        </article>
-        <nav className={'panel ' + s.shortcuts} aria-label="Другие способы начать">
-          <Link to="/lesson/quadratics">
-            <BookOpen size={20} />
-            <span>
-              <strong>Квадратные уравнения · 05</strong>
-              <small>Начните с трёх входных вопросов</small>
-            </span>
-            <ChevronRight size={18} />
-          </Link>
-          <Link to="/diagnostics">
-            <ClipboardList size={20} />
-            <span>
-              <strong>Подобрать темы для подготовки</strong>
-              <small>Пройдите предварительную диагностику из 18 заданий</small>
-            </span>
-            <ChevronRight size={18} />
-          </Link>
-        </nav>
+        )}
+        <small>{last ? 'Ваше занятие' : 'Первый урок'}</small>
+        <h2>{last?.title ?? rootTitle}</h2>
+        {!last && (
+          <p>
+            Измените площадь квадрата, разберите примеры и попробуйте самостоятельно найти длину
+            стороны.
+          </p>
+        )}
+        <Link className="primary" to={last?.path ?? baseRoot}>
+          {last ? 'Продолжить обучение' : 'Начать обучение'} <ArrowRight size={17} />
+        </Link>
+      </article>
+      <div className={s.homeLinks}>
+        <Link className="text-link" to="/diagnostics">
+          Я уже знаю основы — проверить знания
+        </Link>
+        <Link className="text-link" to={mapPath(edition)}>
+          Все темы
+        </Link>
       </div>
-      <ExamDetails edition={edition} />
-    </>
+      <Basis edition={edition} />
+    </div>
   )
 }
 
@@ -631,12 +619,11 @@ export function Program() {
       </div>
     )
   }
+  if (!revision) return <Start edition={edition} />
   return (
     <div className={s.shell}>
       <Rail edition={edition} section={section} />
-      {!revision ? (
-        <Start edition={edition} />
-      ) : entry ? (
+      {entry ? (
         <TopicView edition={edition} {...entry} />
       ) : section ? (
         <Overview edition={edition} section={section} />

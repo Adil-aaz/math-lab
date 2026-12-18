@@ -1,3 +1,4 @@
+import { rootTask } from '../roots/model'
 import { courseTask } from '../course/bank'
 import { probeById } from '../diagnostics/bank'
 import { question } from '../quadratics/questions'
@@ -119,7 +120,7 @@ export const tasks: Task[] = [
   },
 ]
 export const taskById = (id: string) =>
-  tasks.find((q) => q.id === id) ?? question(id) ?? probeById(id) ?? courseTask(id)
+  tasks.find((q) => q.id === id) ?? question(id) ?? probeById(id) ?? courseTask(id) ?? rootTask(id)
 export function complete(q: Task, answer: number[]) {
   if (!answer.length || answer.some((n) => !Number.isInteger(n) || n < 0 || n >= q.choices.length))
     return false

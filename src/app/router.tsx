@@ -1,3 +1,4 @@
+import { RootLesson } from '../roots/Lesson'
 import { Exam } from '../exam/Exam'
 import { Course } from '../course/Course'
 import { Diagnostics } from '../diagnostics/Diagnostics'
@@ -12,13 +13,15 @@ import { Workspace } from '../workspace/Workspace'
 import { ProgressPage } from '../progress/ProgressPage'
 import { SettingsPage } from '../settings/SettingsPage'
 import { ReferencePage } from '../reference/ReferencePage'
-import { AppLayout } from './AppLayout'
+import { AppLayout, ToolsPage } from './AppLayout'
 
 export function Router() {
   return (
     <Routes>
       <Route element={<AppLayout />}>
         <Route index element={<Program />} />
+        <Route path="lesson/square-root/:step?" element={<RootLesson />} />
+        <Route path="tools" element={<ToolsPage />} />
         <Route path="program" element={<Navigate replace to={mapPath(currentEdition)} />} />
         <Route path="program/:revision" element={<Program />} />
         <Route path="program/:revision/section/:sectionId" element={<Program />} />
